@@ -85,8 +85,9 @@ pub use file_icon::{
 pub use inventory::detect_git_executable;
 #[cfg(target_os = "macos")]
 pub use macos::{
-    macos_enabled_login_item_paths, macos_privileged_application_removal_supported,
-    remove_application_bundle_with_privileges,
+    macos_enabled_login_item_paths, macos_local_snapshots,
+    macos_privileged_application_removal_supported, macos_volume_purgeable_bytes,
+    remove_application_bundle_with_privileges, MacosLocalSnapshots,
 };
 pub use startup_helper::run_startup_helper_mode;
 #[cfg(windows)]

@@ -439,6 +439,10 @@
         "name": "DNS キャッシュを更新",
         "description": "古い名前解決情報を削除し、Web サイトを開けない、またはネットワークサービスに接続できない問題を解消します"
       },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "古い Time Machine ローカルスナップショットを削除",
+        "description": "macOS が自動で削減できず、数百 GB を占有することがある 24 時間より古いローカルスナップショットを削除します。管理者の承認が必要です。Time Machine ディスク上のバックアップは残ります"
+      },
       "windows_maintenance_system-integrity": {
         "name": "Windows システムファイルを修復",
         "description": "Windows の標準ツールで破損したシステムコンポーネントと保護されたファイルを検査、修復します"
@@ -3735,6 +3739,11 @@
         "name": "Dockerビルドキャッシュ",
         "description": "Dockerが未使用およびイメージと共有されていないと報告するビルドキャッシュ。",
         "impact": "イメージ、コンテナ、ネットワーク、およびボリュームは保持されます。後のビルドではキャッシュをダウンロードまたは再生成する場合があります。"
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Time Machine ローカルスナップショット",
+        "description": "この Mac にある 24 時間より古い Time Machine ローカルスナップショットです。サイズは削除可能な領域の推定値で、他の解放可能なデータを含む場合があります。",
+        "impact": "ここでは選択できません。スナップショットはシステムメンテナンスで管理者の承認を得て削除されます。Time Machine ディスク上のバックアップは残ります。"
       },
       "special.conda-cache": {
         "name": "Condaダウンロードキャッシュ",

@@ -288,6 +288,7 @@ const CLEANUP_RULE_ICONS: Readonly<Record<string, IconName>> = {
 
   [CLEANUP_RULE_IDS.dockerBuildCache]: ICON_NAMES.cleanupContainerCache,
   [CLEANUP_RULE_IDS.macosUniversalBinaries]: ICON_NAMES.cleanupUniversalBinary,
+  [CLEANUP_RULE_IDS.timeMachineLocalSnapshots]: ICON_NAMES.history,
 };
 
 export function cleanupGroupIcon(group: CleanupResultGroup): IconName {

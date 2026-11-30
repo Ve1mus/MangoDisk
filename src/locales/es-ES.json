@@ -490,6 +490,10 @@
       "linux_maintenance_package-integrity": {
         "name": "Verificar los archivos del paquete instalado",
         "description": "Comprueba que los archivos pertenecientes a los paquetes instalados no hayan sido dañados o alterados"
+      },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "Eliminar instantáneas locales antiguas de Time Machine",
+        "description": "Elimina las instantáneas locales de más de 24 horas que macOS no ha reducido y que pueden ocupar cientos de gigabytes. Requiere aprobación de administrador; las copias del disco de Time Machine se conservan"
       }
     }
   },
@@ -4085,6 +4089,11 @@
         "name": "Caché de iconos GTK",
         "description": "Vistas previas de iconos generadas por GTK",
         "impact": "Se conservan los temas de iconos instalados. El caché se reconstruye cuando es necesario"
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Instantáneas locales de Time Machine",
+        "description": "Instantáneas locales de Time Machine de más de 24 horas en este Mac. El tamaño es una estimación del espacio purgable y puede incluir otros datos recuperables.",
+        "impact": "No se puede seleccionar aquí. Las instantáneas se eliminan en Mantenimiento del sistema con aprobación de administrador; las copias del disco de Time Machine se conservan."
       }
     },
     "actionMessages": {

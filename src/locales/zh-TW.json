@@ -439,6 +439,10 @@
         "name": "重新整理 DNS 快取",
         "description": "清除過期的網域名稱解析記錄，解決網站無法開啟或網路服務連線異常的問題"
       },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "刪除舊的 Time Machine 本機快照",
+        "description": "刪除 macOS 未能自動清理、可能佔用數百 GB 的超過 24 小時的本機快照。需要管理員授權，Time Machine 磁碟上的備份會保留"
+      },
       "windows_maintenance_system-integrity": {
         "name": "修復 Windows 系統檔案",
         "description": "使用 Windows 內建工具檢查並修復損壞的系統元件與受保護檔案"
@@ -3735,6 +3739,11 @@
         "name": "Docker 建置快取",
         "description": "Docker 標記為未使用且未由映像檔共用的建置快取",
         "impact": "不會刪除映像檔、容器、網路或磁碟區；後續建置可能重新下載或產生快取。"
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Time Machine 本機快照",
+        "description": "這台 Mac 上超過 24 小時的 Time Machine 本機快照。大小是可清除空間的估算值，可能包含其他可回收的資料。",
+        "impact": "此處無法選擇。快照將在「系統維護」中經管理員授權後刪除，Time Machine 磁碟上的備份會保留。"
       },
       "special.conda-cache": {
         "name": "Conda 下載快取",

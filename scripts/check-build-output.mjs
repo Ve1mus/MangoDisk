@@ -149,17 +149,18 @@ const localeChunkLimitOverrides = new Map([
   // Developer environments, open files and memory analysis add roughly 135 localized strings per
   // locale (merged with the upstream 2.1.2 resources). Measured raw/gzip bytes are rounded up to
   // 32 raw / 16 gzip bytes; application chunk limits stay fixed.
-  ['fr-fr', { bytes: 355456, gzipBytes: 71664 }],
-  ['de-de', { bytes: 344224, gzipBytes: 72128 }],
-  ['es-es', { bytes: 345792, gzipBytes: 69824 }],
-  ['pt-br', { bytes: 339232, gzipBytes: 68784 }],
-  ['ko-kr', { bytes: 339392, gzipBytes: 68336 }],
-  ['ja-jp', { bytes: 371168, gzipBytes: 71104 }],
-  ['ru-ru', { bytes: 447712, gzipBytes: 80448 }],
-  ['zh-cn', { bytes: 292384, gzipBytes: 65984 }],
-  ['zh-tw', { bytes: 297568, gzipBytes: 66496 }],
-  ['tr-tr', { bytes: 332896, gzipBytes: 67552 }],
-  ['en-us', { bytes: 304512, gzipBytes: 61776 }],
+  // Time Machine snapshot strings add five keys per locale; re-measured budgets.
+  ['fr-fr', { bytes: 356416, gzipBytes: 71920 }],
+  ['de-de', { bytes: 345120, gzipBytes: 72384 }],
+  ['es-es', { bytes: 346720, gzipBytes: 70080 }],
+  ['pt-br', { bytes: 340128, gzipBytes: 69040 }],
+  ['ko-kr', { bytes: 340320, gzipBytes: 68608 }],
+  ['ja-jp', { bytes: 372224, gzipBytes: 71408 }],
+  ['ru-ru', { bytes: 449024, gzipBytes: 80752 }],
+  ['zh-cn', { bytes: 293120, gzipBytes: 66256 }],
+  ['zh-tw', { bytes: 298336, gzipBytes: 66800 }],
+  ['tr-tr', { bytes: 333728, gzipBytes: 67808 }],
+  ['en-us', { bytes: 305344, gzipBytes: 62032 }],
 ]);
 
 function fail(message) {
