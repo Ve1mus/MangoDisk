@@ -241,6 +241,7 @@ const CLEANUP_RULE_ICONS: Readonly<Record<string, IconName>> = {
   'special.codex-archived-sessions': ICON_NAMES.brandOpenai,
   'app.codex-diagnostic-cache': ICON_NAMES.brandOpenai,
   'special.rust-toolchains': ICON_NAMES.brandRust,
+  'special.git-linked-worktrees': ICON_NAMES.brandGit,
   'special.dropbox-cache': ICON_NAMES.brandDropbox,
   'special.iqiyi-offline-videos': ICON_NAMES.brandIqiyi,
   'special.iqiyi-playback-cache': ICON_NAMES.brandIqiyi,

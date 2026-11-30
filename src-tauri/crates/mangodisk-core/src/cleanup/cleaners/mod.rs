@@ -4,6 +4,7 @@ mod conda_cache;
 mod docker_build_cache;
 #[cfg(any(windows, target_os = "macos", test))]
 mod dropbox_cache;
+mod git_linked_worktrees;
 mod project_artifact_protection;
 mod project_artifact_schema;
 mod project_artifacts;
@@ -278,6 +279,18 @@ pub(super) fn preview_all(request: CleanerPreviewRequest<'_>) -> CleanerScanPrev
         "cleanup_cleaner_group_preview_finished group=rustToolchains elapsed_ms={}",
         rust_toolchains_started.elapsed().as_millis()
     );
+    let git_worktrees_started = Instant::now();
+    results.push(git_linked_worktrees::preview(
+        inventory,
+        project_roots,
+        &is_cancelled,
+        report_path,
+        report_files,
+    ));
+    log::debug!(
+        "cleanup_cleaner_group_preview_finished group=gitLinkedWorktrees elapsed_ms={}",
+        git_worktrees_started.elapsed().as_millis()
+    );
     let universal_binary_started = Instant::now();
     results.push(macos_universal_binaries::preview(
         inventory,
@@ -387,6 +400,7 @@ pub(crate) fn preview_limited_all() -> Vec<ScanRuleResult> {
     results.extend(ai_model_storage::preview_limited_all());
     results.push(codex_archived_sessions::limited_rule());
     results.push(rust_toolchains::limited_rule());
+    results.push(git_linked_worktrees::limited_rule());
     results.push(macos_universal_binaries::limited_rule(0));
     #[cfg(target_os = "macos")]
     {
@@ -419,6 +433,7 @@ pub(crate) fn contains(id: &str) -> bool {
     ai_model_storage::contains(id)
         || id == codex_archived_sessions::CLEANER_ID
         || id == rust_toolchains::CLEANER_ID
+        || id == git_linked_worktrees::CLEANER_ID
         || id == macos_universal_binaries::CLEANER_ID
         || cfg!(target_os = "macos") && macos_user_cache_inventory_contains(id)
         || cfg!(target_os = "macos") && xcode_cleaner_contains(id)
@@ -646,6 +661,15 @@ where
                     operation,
                 );
             }
+            if id == git_linked_worktrees::CLEANER_ID {
+                return git_linked_worktrees::execute(
+                    inventory,
+                    project_roots,
+                    source_selections.scope(id),
+                    dry_run,
+                    operation,
+                );
+            }
             if id == macos_universal_binaries::CLEANER_ID {
                 return macos_universal_binaries::execute(
                     inventory,
@@ -830,6 +854,7 @@ pub(crate) fn count() -> usize {
         + ai_model_storage::count()
         + 2
         + 1
+        + 1
         + platform_cleaner_count
         + project_artifacts::count()
 }
@@ -848,6 +873,8 @@ pub(crate) fn catalog_digest() -> String {
     hasher.update(codex_archived_sessions::CLEANER_REVISION.as_bytes());
     hasher.update(rust_toolchains::CLEANER_ID.as_bytes());
     hasher.update(rust_toolchains::CLEANER_REVISION.as_bytes());
+    hasher.update(git_linked_worktrees::CLEANER_ID.as_bytes());
+    hasher.update(git_linked_worktrees::CLEANER_REVISION.as_bytes());
     hasher.update(macos_universal_binaries::CLEANER_ID.as_bytes());
     hasher.update(macos_universal_binaries::CLEANER_REVISION.as_bytes());
     #[cfg(target_os = "macos")]
@@ -900,6 +927,7 @@ mod tests {
         assert!(contains("special.ai-model-comfyui"));
         assert!(contains(codex_archived_sessions::CLEANER_ID));
         assert!(contains(rust_toolchains::CLEANER_ID));
+        assert!(contains(git_linked_worktrees::CLEANER_ID));
         assert!(contains(macos_universal_binaries::CLEANER_ID));
         assert!(contains("project.rust-build-artifacts"));
         assert!(!contains("special.unknown"));

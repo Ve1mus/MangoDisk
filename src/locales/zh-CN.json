@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "{count} 项可优化内容",
     "sourceRequiresClose": "清理前需关闭应用",
     "sourceAccessLimited": "无法完整读取，未加入清理",
+    "worktree": {
+      "detachedHead": "分离的 HEAD",
+      "states": {
+        "merged": "已合并：无更改，且已在远程分支上",
+        "stale": "文件夹已不存在，可清理该条目",
+        "dirty": "有未提交的更改",
+        "untracked": "有未跟踪的文件",
+        "locked": "已锁定",
+        "unpushed": "有未推送到上游的提交",
+        "notOnRemote": "提交不在任何远程分支上",
+        "localSecrets": "含有可能保存机密或数据的已忽略本地文件",
+        "unknown": "无法检查"
+      }
+    },
     "sourceFiles": "{count} 个文件",
     "sourceModified": "最近修改 {time}",
     "aggregateOnlyDetails": "当前仅提供清理范围、项目数和总大小，无法逐项列出文件",
@@ -3771,6 +3785,11 @@
         "name": "附加 Rust 工具链",
         "description": "未被默认、当前活动、目录覆盖或已发现项目配置使用的 Rust 版本",
         "impact": "只会通过 rustup 卸载明确选择的版本；仍需要这些版本的项目之后必须重新下载。"
+      },
+      "special.git-linked-worktrees": {
+        "name": "已合并的 Git 工作树",
+        "description": "Git 仓库的额外工作文件夹（由 Claude Code、Codex 或 git worktree 创建），没有未提交的更改，且提交已存在于远程分支。文件夹已不存在的条目也会列出。",
+        "impact": "仅通过 git worktree remove 移除所选工作树，分支和主仓库会保留。被移除工作树内的忽略文件（如本地 .env）会被删除。有更改、已锁定或存在未推送提交的工作树仅供查看。清理失效条目时，同一仓库的其他失效条目也会一并清理。"
       },
       "special.dropbox-cache": {
         "name": "Dropbox 临时缓存",

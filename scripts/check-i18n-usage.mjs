@@ -103,6 +103,17 @@ const dynamicKeyGroups = {
     'ai',
     'container',
   ],
+  'cleanup.worktree.states': [
+    'merged',
+    'stale',
+    'dirty',
+    'untracked',
+    'locked',
+    'unpushed',
+    'notOnRemote',
+    'localSecrets',
+    'unknown',
+  ],
   'cleanup.selectionState': ['all', 'partial', 'none'],
   'cleanup.selectionMode': ['label', 'smart', 'all', 'none', 'manual'],
   'applicationLeftovers.sources': [

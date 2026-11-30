@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "No items available to optimize | {count} item available to optimize | {count} items available to optimize",
     "sourceRequiresClose": "Close the app before cleanup",
     "sourceAccessLimited": "Could not be fully read and is excluded",
+    "worktree": {
+      "detachedHead": "Detached HEAD",
+      "states": {
+        "merged": "Merged: clean and already on a remote branch",
+        "stale": "Folder no longer exists; the entry can be pruned",
+        "dirty": "Has uncommitted changes",
+        "untracked": "Has untracked files",
+        "locked": "Locked",
+        "unpushed": "Has commits not pushed to its upstream",
+        "notOnRemote": "Commits are not on any remote branch",
+        "localSecrets": "Has ignored local files that may hold secrets or data",
+        "unknown": "Could not be checked"
+      }
+    },
     "sourceFiles": "{count} files",
     "sourceModified": "Last modified {time}",
     "aggregateOnlyDetails": "Only the cleanup scope, item count, and total size are available; individual files cannot be listed",
@@ -3771,6 +3785,11 @@
         "name": "Additional Rust toolchains",
         "description": "Installed Rust versions not required by the default, active, override, or discovered project configuration.",
         "impact": "Only selected versions are uninstalled through rustup. Projects that still need them must download them again."
+      },
+      "special.git-linked-worktrees": {
+        "name": "Merged Git worktrees",
+        "description": "Extra working folders of your Git repositories (made by Claude Code, Codex, or git worktree) that have no uncommitted changes and whose commits are already on a remote branch. Entries whose folder is already gone are listed too.",
+        "impact": "Only selected worktrees are removed with git worktree remove; branches and the main repository are kept. Ignored files inside a removed worktree, such as a local .env file, are deleted. Worktrees with changes, locks, or unpushed commits are shown for review only. Removing stale entries also clears the other stale entries of the same repository."
       },
       "special.dropbox-cache": {
         "name": "Dropbox temporary cache",
