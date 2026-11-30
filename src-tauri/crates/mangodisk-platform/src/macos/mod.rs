@@ -11,12 +11,16 @@ mod privacy;
 mod privileged_uninstall;
 mod process_control;
 mod project_markers;
+mod purgeable_space;
 mod startup;
 mod system_maintenance;
 mod system_settings;
+mod time_machine_snapshots;
 mod volumes;
 
+pub use purgeable_space::macos_volume_purgeable_bytes;
 pub use startup::macos_enabled_login_item_paths;
+pub use time_machine_snapshots::{macos_local_snapshots, MacosLocalSnapshots};
 
 use std::{
     ffi::{OsStr, OsString},

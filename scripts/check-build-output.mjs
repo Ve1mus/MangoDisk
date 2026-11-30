@@ -11,11 +11,11 @@ const maximumLocaleChunkBytes = 303 * 1024;
 const maximumLocaleGzipBytes = 60 * 1024;
 // Cyrillic uses two UTF-8 bytes per letter and Japanese kana and kanji use three.
 // Keep a measured, locale-specific allowance instead of weakening the budget for
-// every locale chunk. Japanese measured 316.1 KiB, Russian 380.3 KiB and 66.9 KiB gzip with the
-// developer tools, open files, and memory pages.
+// every locale chunk. Japanese measured 317.0 KiB, Russian 381.3 KiB and 67.2 KiB gzip with the
+// developer tools, open files, memory pages, and Time Machine snapshot guidance.
 const localeChunkLimitOverrides = new Map([
-  ['ja-jp', { bytes: 317 * 1024, gzipBytes: 60 * 1024 }],
-  ['ru-ru', { bytes: 381 * 1024, gzipBytes: 68 * 1024 }],
+  ['ja-jp', { bytes: 318 * 1024, gzipBytes: 60 * 1024 }],
+  ['ru-ru', { bytes: 382 * 1024, gzipBytes: 68 * 1024 }],
 ]);
 
 function fail(message) {

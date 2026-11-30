@@ -428,6 +428,10 @@
         "name": "DNS 캐시 비우기",
         "description": "웹 사이트나 네트워크 서비스 접속을 막을 수 있는 오래된 DNS 기록을 제거합니다"
       },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "오래된 Time Machine 로컬 스냅샷 삭제",
+        "description": "macOS가 정리하지 못해 수백 GB를 차지할 수 있는 24시간보다 오래된 로컬 스냅샷을 삭제합니다. 관리자 승인이 필요하며 Time Machine 디스크의 백업은 유지됩니다"
+      },
       "windows_maintenance_system-integrity": {
         "name": "Windows 시스템 파일 복구",
         "description": "Windows 내장 도구로 손상된 시스템 구성 요소와 보호된 파일을 찾아 복구합니다"
@@ -3537,6 +3541,11 @@
         "name": "Docker 빌드 캐시",
         "description": "Docker가 사용하지 않으며 이미지와 공유되지 않는다고 보고한 빌드 캐시입니다.",
         "impact": "이미지, 컨테이너, 네트워크, 볼륨은 유지됩니다. 이후 빌드에서 캐시를 다시 다운로드하거나 생성할 수 있습니다."
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Time Machine 로컬 스냅샷",
+        "description": "이 Mac에서 24시간보다 오래된 Time Machine 로컬 스냅샷입니다. 크기는 비울 수 있는 공간의 추정치이며 다른 확보 가능한 데이터가 포함될 수 있습니다.",
+        "impact": "여기서는 선택할 수 없습니다. 스냅샷은 시스템 유지 관리에서 관리자 승인 후 삭제되며 Time Machine 디스크의 백업은 유지됩니다."
       },
       "special.conda-cache": {
         "name": "Conda 다운로드 캐시",

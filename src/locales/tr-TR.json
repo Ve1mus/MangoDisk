@@ -428,6 +428,10 @@
         "name": "DNS önbelleğini yenile",
         "description": "Web sitelerine veya ağ hizmetlerine erişimi engelleyebilen eski DNS kayıtlarını kaldırır"
       },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "Eski Time Machine yerel anlık görüntülerini kaldır",
+        "description": "macOS'un azaltamadığı ve yüzlerce gigabayt tutabilen 24 saatten eski yerel anlık görüntüleri siler. Yönetici onayı gerekir; Time Machine diskindeki yedekler korunur"
+      },
       "windows_maintenance_system-integrity": {
         "name": "Windows sistem dosyalarını onar",
         "description": "Hasarlı sistem bileşenlerini ve korunan dosyaları bulup onarmak için yerleşik Windows araçlarını kullanır"
@@ -3537,6 +3541,11 @@
         "name": "Docker derleme önbelleği",
         "description": "Docker'ın kullanılmıyor ve herhangi bir image ile paylaşılmıyor olarak bildirdiği derleme önbelleği.",
         "impact": "Image'lar, konteynerler, ağlar ve volume'ler korunur. Sonraki derlemelerde önbellek yeniden indirilebilir veya oluşturulabilir."
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Time Machine yerel anlık görüntüleri",
+        "description": "Bu Mac'teki 24 saatten eski Time Machine yerel anlık görüntüleri. Boyut, boşaltılabilir alanın tahminidir ve geri kazanılabilir diğer verileri de içerebilir.",
+        "impact": "Burada seçilemez. Anlık görüntüler Sistem Bakımı'nda yönetici onayıyla kaldırılır; Time Machine diskindeki yedekler korunur."
       },
       "special.conda-cache": {
         "name": "Conda indirme önbelleği",
