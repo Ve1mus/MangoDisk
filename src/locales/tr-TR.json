@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "Optimize edilebilecek öğe yok | Optimize edilebilecek {count} öğe var | Optimize edilebilecek {count} öğe var",
     "sourceRequiresClose": "Temizlemeden önce uygulamayı kapatın",
     "sourceAccessLimited": "Tam olarak okunamadığı için kapsam dışında bırakıldı",
+    "worktree": {
+      "detachedHead": "Ayrık HEAD",
+      "states": {
+        "merged": "Birleştirildi: temiz ve zaten uzak bir dalda",
+        "stale": "Klasör artık yok; kayıt temizlenebilir",
+        "dirty": "İşlenmemiş değişiklikleri var",
+        "untracked": "İzlenmeyen dosyaları var",
+        "locked": "Kilitli",
+        "unpushed": "Upstream'e gönderilmemiş commit'leri var",
+        "notOnRemote": "Commit'ler hiçbir uzak dalda değil",
+        "localSecrets": "Gizli bilgi veya veri içerebilecek yoksayılan yerel dosyaları var",
+        "unknown": "Denetlenemedi"
+      }
+    },
     "sourceFiles": "{count} dosya",
     "sourceModified": "Son değiştirilme: {time}",
     "aggregateOnlyDetails": "Yalnızca temizleme kapsamı, öğe sayısı ve toplam boyut kullanılabilir; tek tek dosyalar listelenemez",
@@ -3771,6 +3785,11 @@
         "name": "Ek Rust toolchain'leri",
         "description": "Varsayılan, aktif, override veya algılanmış proje yapılandırması tarafından gerektirilmeyen yüklü Rust sürümleri.",
         "impact": "Yalnızca seçili sürümler rustup üzerinden kaldırılır. Bunlara hâlâ ihtiyaç duyan projelerin sürümleri yeniden indirmesi gerekir."
+      },
+      "special.git-linked-worktrees": {
+        "name": "Birleştirilmiş Git worktree'leri",
+        "description": "Git depolarınızın (Claude Code, Codex veya git worktree ile oluşturulan) işlenmemiş değişikliği olmayan ve commit'leri zaten uzak bir dalda bulunan ek çalışma klasörleri. Klasörü artık olmayan kayıtlar da listelenir.",
+        "impact": "Yalnızca seçilen worktree'ler git worktree remove ile kaldırılır; dallar ve ana depo korunur. Kaldırılan worktree içindeki yoksayılan dosyalar, örneğin yerel bir .env, silinir. Değişikliği, kilidi veya gönderilmemiş commit'i olan worktree'ler yalnızca inceleme için gösterilir. Eski kayıtların temizlenmesi aynı depodaki diğer eski kayıtları da temizler."
       },
       "special.dropbox-cache": {
         "name": "Dropbox geçici önbelleği",

@@ -145,6 +145,7 @@ export const ICON_NAMES = {
   brandGimp: 'brandGimp',
   brandGitMind: 'brandGitMind',
   brandFlutter: 'brandFlutter',
+  brandGit: 'brandGit',
   brandGo: 'brandGo',
   brandGoogle: 'brandGoogle',
   brandGithubCopilot: 'brandGithubCopilot',

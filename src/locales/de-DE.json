@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "Keine Elemente zum Optimieren | {count} Element zum Optimieren | {count} Elemente zum Optimieren",
     "sourceRequiresClose": "Schließen Sie die App vor der Bereinigung",
     "sourceAccessLimited": "Konnte nicht vollständig gelesen werden und ist ausgeschlossen",
+    "worktree": {
+      "detachedHead": "Losgelöster HEAD",
+      "states": {
+        "merged": "Zusammengeführt: sauber und bereits in einem Remote-Branch",
+        "stale": "Ordner existiert nicht mehr; der Eintrag kann bereinigt werden",
+        "dirty": "Hat uncommittete Änderungen",
+        "untracked": "Hat nicht verfolgte Dateien",
+        "locked": "Gesperrt",
+        "unpushed": "Hat Commits, die nicht in den Upstream gepusht wurden",
+        "notOnRemote": "Commits sind in keinem Remote-Branch",
+        "localSecrets": "Enthält ignorierte lokale Dateien, die Geheimnisse oder Daten enthalten könnten",
+        "unknown": "Konnte nicht geprüft werden"
+      }
+    },
     "sourceFiles": "{count} Datei | {count} Dateien",
     "sourceModified": "Zuletzt geändert {time}",
     "aggregateOnlyDetails": "Es sind nur der Bereinigungsumfang, die Elementanzahl und die Gesamtgröße verfügbar; einzelne Dateien können nicht aufgelistet werden",
@@ -3766,6 +3780,11 @@
         "name": "Zusätzliche Rust-Toolchains",
         "description": "Installierte Rust-Versionen, die für die Standard-, Aktiv-, Überschreibungs- oder erkannte Projektkonfiguration nicht erforderlich sind",
         "impact": "Nur ausgewählte Versionen werden über Rustup deinstalliert. Projekte, die sie noch benötigen, müssen sie erneut herunterladen"
+      },
+      "special.git-linked-worktrees": {
+        "name": "Zusammengeführte Git-Worktrees",
+        "description": "Zusätzliche Arbeitsordner Ihrer Git-Repositories (von Claude Code, Codex oder git worktree erstellt) ohne uncommittete Änderungen, deren Commits bereits in einem Remote-Branch liegen. Einträge, deren Ordner schon fehlt, werden ebenfalls aufgelistet.",
+        "impact": "Nur ausgewählte Worktrees werden mit git worktree remove entfernt; Branches und das Hauptrepository bleiben erhalten. Ignorierte Dateien in einem entfernten Worktree, etwa eine lokale .env-Datei, werden gelöscht. Worktrees mit Änderungen, Sperre oder nicht gepushten Commits werden nur zur Ansicht angezeigt. Beim Entfernen veralteter Einträge werden auch die übrigen veralteten Einträge desselben Repositorys bereinigt."
       },
       "special.dropbox-cache": {
         "name": "Temporärer Dropbox-Cache",

@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "Aucun élément à optimiser | {count} élément à optimiser | {count} éléments à optimiser",
     "sourceRequiresClose": "Fermez l'application avant le nettoyage",
     "sourceAccessLimited": "N'a pas pu être lu entièrement et est exclu",
+    "worktree": {
+      "detachedHead": "HEAD détaché",
+      "states": {
+        "merged": "Fusionné : propre et déjà sur une branche distante",
+        "stale": "Le dossier n'existe plus ; l'entrée peut être nettoyée",
+        "dirty": "Contient des modifications non validées",
+        "untracked": "Contient des fichiers non suivis",
+        "locked": "Verrouillé",
+        "unpushed": "Contient des commits non poussés vers son upstream",
+        "notOnRemote": "Les commits ne sont sur aucune branche distante",
+        "localSecrets": "Contient des fichiers locaux ignorés pouvant renfermer des secrets ou des données",
+        "unknown": "Vérification impossible"
+      }
+    },
     "sourceFiles": "{count} fichier | {count} fichiers",
     "sourceModified": "Dernière modification {time}",
     "aggregateOnlyDetails": "Seules la portée du nettoyage, le nombre d'éléments et la taille totale sont disponibles ; les fichiers individuels ne peuvent pas être répertoriés",
@@ -3766,6 +3780,11 @@
         "name": "Chaînes d'outils Rust supplémentaires",
         "description": "Versions de Rust installées non requises par la configuration du projet par défaut, actif, remplacé ou découvert",
         "impact": "Seules les versions sélectionnées sont désinstallées via rustup. Les projets qui en ont encore besoin doivent les télécharger à nouveau"
+      },
+      "special.git-linked-worktrees": {
+        "name": "Worktrees Git fusionnés",
+        "description": "Dossiers de travail supplémentaires de vos dépôts Git (créés par Claude Code, Codex ou git worktree) sans modifications non validées et dont les commits sont déjà sur une branche distante. Les entrées dont le dossier a disparu sont également listées.",
+        "impact": "Seuls les worktrees sélectionnés sont supprimés avec git worktree remove ; les branches et le dépôt principal sont conservés. Les fichiers ignorés d'un worktree supprimé, comme un fichier .env local, sont effacés. Les worktrees avec modifications, verrou ou commits non poussés sont affichés pour examen uniquement. La suppression des entrées obsolètes efface aussi les autres entrées obsolètes du même dépôt."
       },
       "special.dropbox-cache": {
         "name": "Cache temporaire Dropbox",

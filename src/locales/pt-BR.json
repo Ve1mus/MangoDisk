@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "Nenhum item disponível para otimizar | {count} item disponível para otimizar | {count} itens disponíveis para otimizar",
     "sourceRequiresClose": "Feche o app antes da limpeza",
     "sourceAccessLimited": "Ignorado porque não pôde ser lido por completo",
+    "worktree": {
+      "detachedHead": "HEAD destacado",
+      "states": {
+        "merged": "Mesclado: limpo e já em uma branch remota",
+        "stale": "A pasta não existe mais; a entrada pode ser limpa",
+        "dirty": "Tem alterações não confirmadas",
+        "untracked": "Tem arquivos não rastreados",
+        "locked": "Bloqueado",
+        "unpushed": "Tem commits não enviados ao upstream",
+        "notOnRemote": "Os commits não estão em nenhuma branch remota",
+        "localSecrets": "Tem arquivos locais ignorados que podem conter segredos ou dados",
+        "unknown": "Não foi possível verificar"
+      }
+    },
     "sourceFiles": "{count} arquivo | {count} arquivos",
     "sourceModified": "Última modificação {time}",
     "aggregateOnlyDetails": "Apenas o escopo de limpeza, a contagem de itens e o tamanho total estão disponíveis; arquivos individuais não podem ser listados",
@@ -3771,6 +3785,11 @@
         "name": "Toolchains adicionais do Rust",
         "description": "Versões do Rust instaladas que não são necessárias pela configuração padrão, ativa, de substituição ou descoberta do projeto.",
         "impact": "Apenas as versões selecionadas são desinstaladas pelo rustup. Projetos que ainda precisarem delas devem baixá-las novamente."
+      },
+      "special.git-linked-worktrees": {
+        "name": "Worktrees do Git mesclados",
+        "description": "Pastas de trabalho extras dos seus repositórios Git (criadas pelo Claude Code, Codex ou git worktree) sem alterações não confirmadas e cujos commits já estão em uma branch remota. Entradas cuja pasta já não existe também são listadas.",
+        "impact": "Somente os worktrees selecionados são removidos com git worktree remove; branches e o repositório principal são mantidos. Arquivos ignorados dentro de um worktree removido, como um .env local, são apagados. Worktrees com alterações, bloqueio ou commits não enviados aparecem apenas para revisão. Remover entradas obsoletas também limpa as demais entradas obsoletas do mesmo repositório."
       },
       "special.dropbox-cache": {
         "name": "Cache temporário do Dropbox",

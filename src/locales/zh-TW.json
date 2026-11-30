@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "沒有可最佳化的項目 | {count} 項可最佳化內容 | {count} 項可最佳化內容",
     "sourceRequiresClose": "清理前需關閉應用程式",
     "sourceAccessLimited": "無法完整讀取，未加入清理",
+    "worktree": {
+      "detachedHead": "分離的 HEAD",
+      "states": {
+        "merged": "已合併：無變更，且已在遠端分支上",
+        "stale": "資料夾已不存在，可清理該項目",
+        "dirty": "有未提交的變更",
+        "untracked": "有未追蹤的檔案",
+        "locked": "已鎖定",
+        "unpushed": "有未推送到上游的提交",
+        "notOnRemote": "提交不在任何遠端分支上",
+        "localSecrets": "含有可能保存機密或資料的已忽略本機檔案",
+        "unknown": "無法檢查"
+      }
+    },
     "sourceFiles": "{count} 個檔案",
     "sourceModified": "上次修改時間：{time}",
     "aggregateOnlyDetails": "目前僅提供清理範圍、項目數和總大小，無法逐項列出檔案",
@@ -3771,6 +3785,11 @@
         "name": "附加 Rust 工具鏈",
         "description": "未被預設工具鏈、目前使用中的工具鏈、資料夾覆寫設定或已發現的專案設定使用的 Rust 版本",
         "impact": "只會透過 rustup 解除安裝明確選取的版本；仍需要這些版本的專案之後必須重新下載。"
+      },
+      "special.git-linked-worktrees": {
+        "name": "已合併的 Git 工作樹",
+        "description": "Git 儲存庫的額外工作資料夾（由 Claude Code、Codex 或 git worktree 建立），沒有未提交的變更，且提交已存在於遠端分支。資料夾已不存在的項目也會列出。",
+        "impact": "僅透過 git worktree remove 移除所選工作樹，分支與主要儲存庫會保留。被移除工作樹內的忽略檔案（如本機 .env）會被刪除。有變更、已鎖定或有未推送提交的工作樹僅供檢視。清理失效項目時，同一儲存庫的其他失效項目也會一併清理。"
       },
       "special.dropbox-cache": {
         "name": "Dropbox 暫存快取",

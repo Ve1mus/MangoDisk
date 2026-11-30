@@ -1926,6 +1926,20 @@
     "applicationComponentCount": "최적화할 항목이 없습니다 | 최적화할 수 있는 항목 {count}개 | 최적화할 수 있는 항목 {count}개",
     "sourceRequiresClose": "정리 전에 앱을 닫으세요",
     "sourceAccessLimited": "전체를 읽을 수 없어 제외되었습니다",
+    "worktree": {
+      "detachedHead": "분리된 HEAD",
+      "states": {
+        "merged": "병합됨: 변경 없음, 이미 원격 브랜치에 있음",
+        "stale": "폴더가 더 이상 없습니다. 항목을 정리할 수 있습니다",
+        "dirty": "커밋되지 않은 변경 사항이 있습니다",
+        "untracked": "추적되지 않는 파일이 있습니다",
+        "locked": "잠김",
+        "unpushed": "업스트림에 푸시되지 않은 커밋이 있습니다",
+        "notOnRemote": "커밋이 어떤 원격 브랜치에도 없습니다",
+        "localSecrets": "비밀 정보나 데이터가 있을 수 있는 무시된 로컬 파일이 있습니다",
+        "unknown": "확인할 수 없습니다"
+      }
+    },
     "sourceFiles": "파일 {count}개",
     "sourceModified": "마지막 수정 {time}",
     "aggregateOnlyDetails": "정리 범위, 항목 수, 전체 크기만 확인할 수 있으며 개별 파일은 나열할 수 없습니다",
@@ -3771,6 +3785,11 @@
         "name": "추가 Rust 툴체인",
         "description": "기본, 활성, 재정의 또는 감지된 프로젝트 구성에서 필요로 하지 않는 설치된 Rust 버전입니다.",
         "impact": "선택한 버전만 rustup을 통해 제거됩니다. 해당 버전이 여전히 필요한 프로젝트는 다시 다운로드해야 합니다."
+      },
+      "special.git-linked-worktrees": {
+        "name": "병합된 Git 워크트리",
+        "description": "커밋되지 않은 변경 사항이 없고 커밋이 이미 원격 브랜치에 있는 Git 저장소의 추가 작업 폴더(Claude Code, Codex 또는 git worktree가 생성)입니다. 폴더가 이미 없는 항목도 함께 표시됩니다.",
+        "impact": "선택한 워크트리만 git worktree remove로 제거되며 브랜치와 메인 저장소는 유지됩니다. 제거된 워크트리 안의 무시된 파일(예: 로컬 .env)은 삭제됩니다. 변경 사항, 잠금 또는 푸시되지 않은 커밋이 있는 워크트리는 검토용으로만 표시됩니다. 오래된 항목을 제거하면 같은 저장소의 다른 오래된 항목도 함께 정리됩니다."
       },
       "special.dropbox-cache": {
         "name": "Dropbox 임시 캐시",
