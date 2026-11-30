@@ -3196,6 +3196,21 @@
         "description": "Google Updaterからダウンロードされた拡張機能の更新および一時インストールファイル。",
         "impact": "アプリケーションはアンインストールされません。更新コンテンツは再度ダウンロードされる場合があります。"
       },
+      "system.old-installers": {
+        "name": "ダウンロード内の古いインストーラー",
+        "description": "「ダウンロード」フォルダ直下にある、7日以上変更されていないインストーラーファイル（.dmg、.pkg、.exe、.apk など）。",
+        "impact": "ファイルは完全に削除されます。先に一覧を確認してください。インストーラーは通常、再ダウンロードできます。サブフォルダとその他のファイルは保持されます。"
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "アプリのアップデート一時キャッシュ",
+        "description": "VS Code、Element、Figma、Claude など Electron アプリがダウンロード済みのアップデートパッケージ（Squirrel ShipIt フォルダ）。",
+        "impact": "アプリは引き続き動作し、必要に応じてアップデートを再ダウンロードします。"
+      },
+      "app.termius-updater-cache": {
+        "name": "Termius アップデートキャッシュ",
+        "description": "ダウンロード済みの Termius アップデートインストーラー。",
+        "impact": "ホスト、キー、保管庫のデータは保持されます。必要に応じてアップデートが再ダウンロードされます。"
+      },
       "app.electron-cache": {
         "name": "デスクトップアプリキャッシュ",
         "description": "一般的なデスクトップアプリからの一時表示データおよびログ。",

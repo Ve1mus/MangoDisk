@@ -3196,6 +3196,21 @@
         "description": "Actualizaciones de extensión descargadas y archivos de instalación temporales de Google Updater",
         "impact": "Las aplicaciones no se desinstalan. El contenido actualizado se puede descargar nuevamente"
       },
+      "system.old-installers": {
+        "name": "Instaladores antiguos en Descargas",
+        "description": "Archivos de instalación (.dmg, .pkg, .exe, .apk y similares) directamente en Descargas que no han cambiado en más de siete días.",
+        "impact": "Los archivos se eliminan de forma permanente. Revisa antes la lista; los instaladores suelen poder descargarse de nuevo. Las subcarpetas y otros archivos se conservan."
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "Caché de actualizaciones de aplicaciones",
+        "description": "Paquetes de actualización ya descargados por aplicaciones Electron como VS Code, Element, Figma y Claude (carpetas Squirrel ShipIt).",
+        "impact": "Las aplicaciones siguen funcionando y vuelven a descargar la actualización cuando haga falta."
+      },
+      "app.termius-updater-cache": {
+        "name": "Caché de actualizaciones de Termius",
+        "description": "Instaladores de actualización de Termius ya descargados.",
+        "impact": "Se conservan los hosts, las claves y los datos del almacén. La actualización se descarga de nuevo cuando haga falta."
+      },
       "app.electron-cache": {
         "name": "Caché de la aplicación de escritorio",
         "description": "Visualización temporal de datos y registros de aplicaciones de escritorio comunes",
