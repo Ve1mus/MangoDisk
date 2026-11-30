@@ -153,17 +153,19 @@ const localeChunkLimitOverrides = new Map([
   // are rounded up to 32 raw / 16 gzip bytes; application chunk limits stay fixed.
   // Linked Git worktree cleanup adds a rule entry and ten state labels per locale. Measured sizes
   // are rounded up to 32 raw / 16 gzip bytes; application chunk limits stay fixed.
-  ['fr-fr', { bytes: 358848, gzipBytes: 72576 }],
-  ['de-de', { bytes: 347488, gzipBytes: 73072 }],
-  ['es-es', { bytes: 349024, gzipBytes: 70752 }],
-  ['pt-br', { bytes: 342432, gzipBytes: 69680 }],
-  ['ko-kr', { bytes: 342784, gzipBytes: 69264 }],
-  ['ja-jp', { bytes: 374944, gzipBytes: 72128 }],
-  ['ru-ru', { bytes: 452320, gzipBytes: 81584 }],
-  ['zh-cn', { bytes: 295136, gzipBytes: 66944 }],
-  ['zh-tw', { bytes: 300320, gzipBytes: 67488 }],
-  ['tr-tr', { bytes: 335968, gzipBytes: 68432 }],
-  ['en-us', { bytes: 307456, gzipBytes: 62624 }],
+  // Installer and updater-cache rules add three rule entries per locale. Round only exceeded
+  // measured locale sizes to 32 raw / 16 gzip bytes.
+  ['fr-fr', { bytes: 360128, gzipBytes: 72896 }],
+  ['de-de', { bytes: 348640, gzipBytes: 73376 }],
+  ['es-es', { bytes: 350240, gzipBytes: 71040 }],
+  ['pt-br', { bytes: 343616, gzipBytes: 69968 }],
+  ['ko-kr', { bytes: 344000, gzipBytes: 69536 }],
+  ['ja-jp', { bytes: 376384, gzipBytes: 72432 }],
+  ['ru-ru', { bytes: 453888, gzipBytes: 81936 }],
+  ['zh-cn', { bytes: 296128, gzipBytes: 67216 }],
+  ['zh-tw', { bytes: 301344, gzipBytes: 67776 }],
+  ['tr-tr', { bytes: 337152, gzipBytes: 68688 }],
+  ['en-us', { bytes: 308544, gzipBytes: 62880 }],
 ]);
 
 function fail(message) {

@@ -3196,6 +3196,21 @@
         "description": "Mises à jour d'extension téléchargées et fichiers d'installation temporaires à partir de Google Updater",
         "impact": "Les applications ne sont pas désinstallées. Le contenu de la mise à jour peut être téléchargé à nouveau"
       },
+      "system.old-installers": {
+        "name": "Anciens installateurs dans Téléchargements",
+        "description": "Fichiers d'installation (.dmg, .pkg, .exe, .apk et similaires) placés directement dans Téléchargements et inchangés depuis plus de sept jours.",
+        "impact": "Les fichiers sont supprimés définitivement. Vérifiez d'abord la liste ; les installateurs peuvent généralement être retéléchargés. Les sous-dossiers et autres fichiers sont conservés."
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "Cache des mises à jour d'applications",
+        "description": "Paquets de mise à jour déjà téléchargés par des applications Electron comme VS Code, Element, Figma et Claude (dossiers Squirrel ShipIt).",
+        "impact": "Les applications continuent de fonctionner et retéléchargent la mise à jour si nécessaire."
+      },
+      "app.termius-updater-cache": {
+        "name": "Cache de mise à jour de Termius",
+        "description": "Installateurs de mise à jour de Termius déjà téléchargés.",
+        "impact": "Les hôtes, clés et données du coffre sont conservés. La mise à jour est retéléchargée si nécessaire."
+      },
       "app.electron-cache": {
         "name": "Cache de l'application de bureau",
         "description": "Affichage temporaire des données et des journaux des applications de bureau courantes",
