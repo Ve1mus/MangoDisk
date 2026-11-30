@@ -77,6 +77,7 @@ export const CLEANUP_RULE_IDS = {
   aiModelWhisper: 'special.ai-model-whisper',
   dockerBuildCache: 'special.docker-build-cache',
   macosUniversalBinaries: 'special.macos-universal-binaries',
+  timeMachineLocalSnapshots: 'special.time-machine-local-snapshots',
   windowsRecycleBin: 'special.windows-recycle-bin',
   windowsPreviousInstallations: 'special.windows-previous-installations',
 } as const;

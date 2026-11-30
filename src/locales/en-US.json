@@ -439,6 +439,10 @@
         "name": "Refresh DNS cache",
         "description": "Remove outdated DNS records that can block websites or network services"
       },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "Remove old Time Machine local snapshots",
+        "description": "Delete local snapshots older than 24 hours that macOS failed to thin and that can keep hundreds of gigabytes in use. Needs administrator approval; backups on the Time Machine disk are kept"
+      },
       "windows_maintenance_system-integrity": {
         "name": "Repair Windows system files",
         "description": "Use built-in Windows tools to find and repair damaged system components and protected files"
@@ -3747,6 +3751,11 @@
         "name": "Docker build cache",
         "description": "Build cache that Docker reports as unused and not shared with an image.",
         "impact": "Images, containers, networks, and volumes are kept. Later builds may download or regenerate cache."
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Time Machine local snapshots",
+        "description": "Time Machine local snapshots older than 24 hours on this Mac. The size is an estimate of purgeable space and may include other reclaimable data.",
+        "impact": "Not selectable here. The snapshots are removed in System Maintenance with administrator approval; backups on your Time Machine disk are kept."
       },
       "special.conda-cache": {
         "name": "Conda download cache",

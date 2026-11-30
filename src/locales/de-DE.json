@@ -490,6 +490,10 @@
       "linux_maintenance_package-integrity": {
         "name": "Überprüfen Sie die installierten Paketdateien",
         "description": "Stellen Sie sicher, dass die zu den installierten Paketen gehörenden Dateien nicht beschädigt oder verändert wurden"
+      },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "Alte lokale Time-Machine-Snapshots entfernen",
+        "description": "Löscht lokale Snapshots, die älter als 24 Stunden sind, die macOS nicht ausgedünnt hat und die Hunderte Gigabyte belegen können. Erfordert Administratorrechte; Backups auf dem Time-Machine-Volume bleiben erhalten"
       }
     }
   },
@@ -4097,6 +4101,11 @@
         "name": "GTK-Symbolcache",
         "description": "Von GTK generierte Symbolvorschauen",
         "impact": "Installierte Symboldesigns bleiben erhalten. Der Cache wird bei Bedarf neu erstellt"
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Lokale Time-Machine-Snapshots",
+        "description": "Lokale Time-Machine-Snapshots auf diesem Mac, die älter als 24 Stunden sind. Die Größe ist eine Schätzung des freigebbaren Speichers und kann andere freigebbare Daten enthalten.",
+        "impact": "Hier nicht auswählbar. Die Snapshots werden in der Systemwartung mit Administratorrechten entfernt; Backups auf dem Time-Machine-Volume bleiben erhalten."
       }
     },
     "actionMessages": {

@@ -439,6 +439,10 @@
         "name": "刷新 DNS 缓存",
         "description": "清除过期的域名解析记录，解决网站打不开或网络服务连接异常的问题"
       },
+      "macos_maintenance_time-machine-snapshots": {
+        "name": "删除旧的 Time Machine 本地快照",
+        "description": "删除 macOS 未能自动清理、可能占用数百 GB 的超过 24 小时的本地快照。需要管理员授权，Time Machine 磁盘上的备份会保留"
+      },
       "windows_maintenance_system-integrity": {
         "name": "修复 Windows 系统文件",
         "description": "使用 Windows 内置工具检查并修复损坏的系统组件和受保护文件"
@@ -3747,6 +3751,11 @@
         "name": "Docker 构建缓存",
         "description": "Docker 标记为未使用且未被镜像共享的构建缓存",
         "impact": "不会删除镜像、容器、网络或卷；后续构建可能重新下载或生成缓存。"
+      },
+      "special.time-machine-local-snapshots": {
+        "name": "Time Machine 本地快照",
+        "description": "这台 Mac 上超过 24 小时的 Time Machine 本地快照。大小是可清除空间的估算值，可能包含其他可回收的数据。",
+        "impact": "此处无法选择。快照将在“系统维护”中经管理员授权后删除，Time Machine 磁盘上的备份会保留。"
       },
       "special.conda-cache": {
         "name": "Conda 下载缓存",

@@ -151,17 +151,17 @@ const localeChunkLimitOverrides = new Map([
   // 32 raw / 16 gzip bytes; application chunk limits stay fixed.
   // Startup leftover badge, reasons and three diagnostics add eight labels per locale. Measured sizes
   // are rounded up to 32 raw / 16 gzip bytes; application chunk limits stay fixed.
-  ['fr-fr', { bytes: 356224, gzipBytes: 71824 }],
-  ['de-de', { bytes: 344928, gzipBytes: 72272 }],
-  ['es-es', { bytes: 346560, gzipBytes: 69984 }],
-  ['pt-br', { bytes: 340000, gzipBytes: 68944 }],
-  ['ko-kr', { bytes: 340160, gzipBytes: 68512 }],
-  ['ja-jp', { bytes: 371968, gzipBytes: 71264 }],
-  ['ru-ru', { bytes: 448736, gzipBytes: 80656 }],
-  ['zh-cn', { bytes: 292992, gzipBytes: 66112 }],
-  ['zh-tw', { bytes: 298176, gzipBytes: 66656 }],
-  ['tr-tr', { bytes: 333600, gzipBytes: 67728 }],
-  ['en-us', { bytes: 305216, gzipBytes: 61936 }],
+  ['fr-fr', { bytes: 357184, gzipBytes: 72096 }],
+  ['de-de', { bytes: 345824, gzipBytes: 72544 }],
+  ['es-es', { bytes: 347456, gzipBytes: 70240 }],
+  ['pt-br', { bytes: 340864, gzipBytes: 69200 }],
+  ['ko-kr', { bytes: 341088, gzipBytes: 68768 }],
+  ['ja-jp', { bytes: 373056, gzipBytes: 71552 }],
+  ['ru-ru', { bytes: 450016, gzipBytes: 80960 }],
+  ['zh-cn', { bytes: 293760, gzipBytes: 66416 }],
+  ['zh-tw', { bytes: 298944, gzipBytes: 66960 }],
+  ['tr-tr', { bytes: 334464, gzipBytes: 67984 }],
+  ['en-us', { bytes: 306016, gzipBytes: 62176 }],
 ]);
 
 function fail(message) {

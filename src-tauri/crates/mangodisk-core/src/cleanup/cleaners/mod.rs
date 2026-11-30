@@ -9,6 +9,8 @@ mod project_artifact_schema;
 mod project_artifacts;
 mod project_root_index;
 mod rust_toolchains;
+#[cfg(target_os = "macos")]
+mod time_machine_local_snapshots;
 
 /// Only catalog-owned project rule IDs can request closure of the fixed Codex
 /// application set. Never accept process names supplied by the WebView.
@@ -310,6 +312,7 @@ pub(super) fn preview_all(request: CleanerPreviewRequest<'_>) -> CleanerScanPrev
             "cleanup_cleaner_group_preview_finished group=xcodeStorage elapsed_ms={}",
             xcode_started.elapsed().as_millis()
         );
+        results.push(time_machine_local_snapshots::preview(&is_cancelled));
         let video_started = Instant::now();
         results.extend(macos_video_offline_downloads::preview_all(
             &is_cancelled,
@@ -389,6 +392,7 @@ pub(crate) fn preview_limited_all() -> Vec<ScanRuleResult> {
     {
         results.push(macos_user_cache_inventory::limited_rule());
         results.extend(xcode_storage::preview_limited_all());
+        results.push(time_machine_local_snapshots::limited_rule());
         results.extend(macos_video_offline_downloads::preview_limited_all());
     }
     #[cfg(any(windows, target_os = "macos"))]
@@ -418,6 +422,7 @@ pub(crate) fn contains(id: &str) -> bool {
         || id == macos_universal_binaries::CLEANER_ID
         || cfg!(target_os = "macos") && macos_user_cache_inventory_contains(id)
         || cfg!(target_os = "macos") && xcode_cleaner_contains(id)
+        || cfg!(target_os = "macos") && time_machine_cleaner_contains(id)
         || video_offline_cleaner_contains(id)
         || cfg!(windows) && windows_video_playback_cleaner_contains(id)
         || dropbox_cache_cleaner_contains(id)
@@ -448,6 +453,16 @@ fn xcode_cleaner_contains(id: &str) -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn xcode_cleaner_contains(_id: &str) -> bool {
+    false
+}
+
+#[cfg(target_os = "macos")]
+fn time_machine_cleaner_contains(id: &str) -> bool {
+    id == time_machine_local_snapshots::CLEANER_ID
+}
+
+#[cfg(not(target_os = "macos"))]
+fn time_machine_cleaner_contains(_id: &str) -> bool {
     false
 }
 
@@ -686,6 +701,10 @@ where
                     operation,
                 );
             }
+            #[cfg(target_os = "macos")]
+            if id == time_machine_local_snapshots::CLEANER_ID {
+                return time_machine_local_snapshots::execute();
+            }
             #[cfg(any(windows, target_os = "macos"))]
             if id == dropbox_cache::CLEANER_ID {
                 return dropbox_cache::execute(source_selections.scope(id), dry_run, operation);
@@ -799,7 +818,7 @@ fn cancelled_action(rule_id: &str, action_kind: CleanupActionKind) -> CleanupAct
 
 pub(crate) fn count() -> usize {
     #[cfg(target_os = "macos")]
-    let platform_cleaner_count = 5 + macos_video_offline_downloads::count();
+    let platform_cleaner_count = 6 + macos_video_offline_downloads::count();
     #[cfg(windows)]
     let platform_cleaner_count = windows_system_cleanup::count()
         + 1
@@ -841,6 +860,8 @@ pub(crate) fn catalog_digest() -> String {
         hasher.update(xcode_storage::SIMULATOR_RUNTIME_ID.as_bytes());
         hasher.update(xcode_storage::ARCHIVES_ID.as_bytes());
         hasher.update(xcode_storage::CLEANER_REVISION.as_bytes());
+        hasher.update(time_machine_local_snapshots::CLEANER_ID.as_bytes());
+        hasher.update(time_machine_local_snapshots::CLEANER_REVISION.as_bytes());
         hasher.update(macos_video_offline_downloads::catalog_digest().as_bytes());
     }
     #[cfg(windows)]
