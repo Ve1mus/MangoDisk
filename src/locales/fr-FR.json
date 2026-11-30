@@ -1567,7 +1567,19 @@
       "missingIdentity": "L'identité du programme est manquante",
       "missingTarget": "Le fichier cible est manquant",
       "stateUnavailable": "L'état actuel n'est pas disponible",
-      "unsupportedFormat": "Ce format de configuration n'est pas pris en charge"
+      "unsupportedFormat": "Ce format de configuration n'est pas pris en charge",
+      "missingApplication": "L'app à laquelle appartient cet élément n'est pas installée",
+      "brokenLink": "La configuration est un lien rompu",
+      "strayFile": "Pas un fichier de configuration launchd"
+    },
+    "leftover": {
+      "badge": "Résidu",
+      "reasons": {
+        "missingExecutable": "Le programme lancé par cet élément n'existe plus",
+        "missingApplication": "L'app à laquelle appartient cet élément n'est plus installée",
+        "brokenPlistLink": "Cette liste de propriétés est un lien vers un fichier qui n'existe plus",
+        "strayFile": "Ce fichier n'est pas une configuration launchd et n'est jamais chargé"
+      }
     },
     "change": {
       "serviceAccessDenied": "Windows a refusé les modifications apportées à un ou plusieurs services. L'approbation de l'administrateur ne peut pas outrepasser ses restrictions d'autorisation",

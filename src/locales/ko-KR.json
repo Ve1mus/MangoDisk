@@ -1567,7 +1567,19 @@
       "missingIdentity": "프로그램 식별 정보가 없습니다",
       "missingTarget": "대상 파일이 없습니다",
       "stateUnavailable": "현재 상태를 확인할 수 없습니다",
-      "unsupportedFormat": "이 구성 형식은 지원되지 않습니다"
+      "unsupportedFormat": "이 구성 형식은 지원되지 않습니다",
+      "missingApplication": "이 항목이 속한 앱이 설치되어 있지 않습니다",
+      "brokenLink": "구성이 끊어진 링크입니다",
+      "strayFile": "launchd 구성 파일이 아닙니다"
+    },
+    "leftover": {
+      "badge": "잔여물",
+      "reasons": {
+        "missingExecutable": "이 항목이 실행하는 프로그램이 더 이상 없습니다",
+        "missingApplication": "이 항목이 속한 앱이 더 이상 설치되어 있지 않습니다",
+        "brokenPlistLink": "이 속성 목록은 존재하지 않는 파일로의 링크입니다",
+        "strayFile": "이 파일은 launchd 설정이 아니며 로드되지 않습니다"
+      }
     },
     "change": {
       "serviceAccessDenied": "시스템이 일부 서비스의 변경을 거부했습니다. 관리자 승인으로도 해당 권한 제한을 해제하지 못할 수 있습니다",

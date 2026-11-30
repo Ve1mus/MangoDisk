@@ -1567,7 +1567,19 @@
       "missingIdentity": "Program kimliği eksik",
       "missingTarget": "Hedef dosya eksik",
       "stateUnavailable": "Geçerli durum okunamıyor",
-      "unsupportedFormat": "Bu yapılandırma biçimi desteklenmiyor"
+      "unsupportedFormat": "Bu yapılandırma biçimi desteklenmiyor",
+      "missingApplication": "Bu öğenin ait olduğu uygulama yüklü değil",
+      "brokenLink": "Yapılandırma kopuk bir bağlantı",
+      "strayFile": "launchd yapılandırma dosyası değil"
+    },
+    "leftover": {
+      "badge": "Artık",
+      "reasons": {
+        "missingExecutable": "Bu öğenin başlattığı program artık yok",
+        "missingApplication": "Bu öğenin ait olduğu uygulama artık yüklü değil",
+        "brokenPlistLink": "Bu özellik listesi artık var olmayan bir dosyaya bağlantıdır",
+        "strayFile": "Bu dosya bir launchd yapılandırması değildir ve hiç yüklenmez"
+      }
     },
     "change": {
       "serviceAccessDenied": "Windows bir veya daha fazla hizmette değişikliği reddetti. Yönetici onayı bu hizmetlerin izin kısıtlamalarını aşamayabilir",

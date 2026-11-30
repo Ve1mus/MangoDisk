@@ -1567,7 +1567,19 @@
       "missingIdentity": "Program identity is missing",
       "missingTarget": "Target file is missing",
       "stateUnavailable": "Current state is unavailable",
-      "unsupportedFormat": "This configuration format is not supported"
+      "unsupportedFormat": "This configuration format is not supported",
+      "missingApplication": "The app this item belongs to is not installed",
+      "brokenLink": "The configuration is a broken link",
+      "strayFile": "Not a launchd configuration file"
+    },
+    "leftover": {
+      "badge": "Leftover",
+      "reasons": {
+        "missingExecutable": "The program this item starts no longer exists",
+        "missingApplication": "The app this item belongs to is no longer installed",
+        "brokenPlistLink": "This property list is a link to a file that no longer exists",
+        "strayFile": "This file is not a launchd configuration and is never loaded"
+      }
     },
     "change": {
       "serviceAccessDenied": "Windows denied changes to one or more services. Administrator approval may not override their permission restrictions",

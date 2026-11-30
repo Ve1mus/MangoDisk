@@ -1567,7 +1567,19 @@
       "missingIdentity": "プログラムの識別情報がありません",
       "missingTarget": "対象ファイルがありません",
       "stateUnavailable": "現在の状態を取得できません",
-      "unsupportedFormat": "この設定形式はサポートされていません"
+      "unsupportedFormat": "この設定形式はサポートされていません",
+      "missingApplication": "この項目の所属アプリはインストールされていません",
+      "brokenLink": "設定が壊れたリンクです",
+      "strayFile": "launchd の設定ファイルではありません"
+    },
+    "leftover": {
+      "badge": "残骸",
+      "reasons": {
+        "missingExecutable": "この項目が起動するプログラムは存在しません",
+        "missingApplication": "この項目の所属アプリはインストールされていません",
+        "brokenPlistLink": "このプロパティリストは存在しないファイルへのリンクです",
+        "strayFile": "このファイルは launchd の設定ではなく、読み込まれません"
+      }
     },
     "change": {
       "serviceAccessDenied": "一部のサービスの変更がシステムに拒否されました。管理者の承認でもアクセス制限を解除できない場合があります",

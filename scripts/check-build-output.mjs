@@ -149,17 +149,19 @@ const localeChunkLimitOverrides = new Map([
   // Developer environments, open files and memory analysis add roughly 135 localized strings per
   // locale (merged with the upstream 2.1.2 resources). Measured raw/gzip bytes are rounded up to
   // 32 raw / 16 gzip bytes; application chunk limits stay fixed.
-  ['fr-fr', { bytes: 355456, gzipBytes: 71664 }],
-  ['de-de', { bytes: 344224, gzipBytes: 72128 }],
-  ['es-es', { bytes: 345792, gzipBytes: 69824 }],
-  ['pt-br', { bytes: 339232, gzipBytes: 68784 }],
-  ['ko-kr', { bytes: 339392, gzipBytes: 68336 }],
-  ['ja-jp', { bytes: 371168, gzipBytes: 71104 }],
-  ['ru-ru', { bytes: 447712, gzipBytes: 80448 }],
-  ['zh-cn', { bytes: 292384, gzipBytes: 65984 }],
-  ['zh-tw', { bytes: 297568, gzipBytes: 66496 }],
-  ['tr-tr', { bytes: 332896, gzipBytes: 67552 }],
-  ['en-us', { bytes: 304512, gzipBytes: 61776 }],
+  // Startup leftover badge, reasons and three diagnostics add eight labels per locale. Measured sizes
+  // are rounded up to 32 raw / 16 gzip bytes; application chunk limits stay fixed.
+  ['fr-fr', { bytes: 356224, gzipBytes: 71824 }],
+  ['de-de', { bytes: 344928, gzipBytes: 72272 }],
+  ['es-es', { bytes: 346560, gzipBytes: 69984 }],
+  ['pt-br', { bytes: 340000, gzipBytes: 68944 }],
+  ['ko-kr', { bytes: 340160, gzipBytes: 68512 }],
+  ['ja-jp', { bytes: 371968, gzipBytes: 71264 }],
+  ['ru-ru', { bytes: 448736, gzipBytes: 80656 }],
+  ['zh-cn', { bytes: 292992, gzipBytes: 66112 }],
+  ['zh-tw', { bytes: 298176, gzipBytes: 66656 }],
+  ['tr-tr', { bytes: 333600, gzipBytes: 67728 }],
+  ['en-us', { bytes: 305216, gzipBytes: 61936 }],
 ]);
 
 function fail(message) {

@@ -1567,7 +1567,19 @@
       "missingIdentity": "缺少程序身份信息",
       "missingTarget": "目标文件不存在",
       "stateUnavailable": "无法读取当前状态",
-      "unsupportedFormat": "暂不支持此配置格式"
+      "unsupportedFormat": "暂不支持此配置格式",
+      "missingApplication": "此项目所属的应用未安装",
+      "brokenLink": "配置是已失效的链接",
+      "strayFile": "不是 launchd 配置文件"
+    },
+    "leftover": {
+      "badge": "残留",
+      "reasons": {
+        "missingExecutable": "此项目启动的程序已不存在",
+        "missingApplication": "此项目所属的应用已不再安装",
+        "brokenPlistLink": "此属性列表是指向已不存在文件的链接",
+        "strayFile": "此文件不是 launchd 配置，不会被加载"
+      }
     },
     "change": {
       "serviceAccessDenied": "系统拒绝修改部分服务，管理员授权也可能无法更改其权限限制",
