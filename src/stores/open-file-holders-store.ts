@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia';
 
-import type { ApplicationCloseMode } from '@/lib/models/application-close';
-import type { OpenFileHolderCloseOutcome, OpenFileHoldersResult } from '@/lib/models/open-file-holders';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { LoggerService } from '@/lib/services/logger-service';
-import { OpenFileHolderService } from '@/lib/services/open-file-holder-service';
-import type { OpenFileApplication } from '@/lib/utils/open-file-holders';
+import type { ApplicationCloseMode } from '@/lib/models/applications/application-close';
+import type { OpenFileHolderCloseOutcome, OpenFileHoldersResult } from '@/lib/models/filesystem/open-file-holders';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
+import { OpenFileHolderService } from '@/lib/services/filesystem/open-file-holder-service';
+import type { OpenFileApplication } from '@/lib/utils/filesystem/open-file-holders';
 
 import { useAppStore } from './app-store';
 

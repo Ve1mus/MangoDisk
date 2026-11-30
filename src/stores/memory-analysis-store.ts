@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia';
 
-import type { MemoryAnalysis } from '@/lib/models/memory-analysis';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { LoggerService } from '@/lib/services/logger-service';
-import { MemoryAnalysisService } from '@/lib/services/memory-analysis-service';
+import type { MemoryAnalysis } from '@/lib/models/system-resources/memory-analysis';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
+import { MemoryAnalysisService } from '@/lib/services/system-resources/memory-analysis-service';
 
 import { useAppStore } from './app-store';
 

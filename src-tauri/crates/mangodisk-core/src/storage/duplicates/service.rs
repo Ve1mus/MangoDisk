@@ -28,7 +28,7 @@ use super::candidates::{
     validate_current_path, validate_open_file, CandidateEnumeration, CandidateEnumerationRequest,
     DuplicateCandidatePolicy, FileCandidate, FileIdentity, NativeCandidateRequest,
 };
-use super::directory_aggregation::{aggregate_exact_directories, verify_live_directory};
+use super::directory_aggregation::aggregate_exact_directories;
 use super::hash_cache::{
     self, DuplicateHashCacheFile, DuplicateHashCacheRoot, DuplicateHashCacheWriteDiagnostics,
 };
@@ -38,15 +38,13 @@ use super::session::{
     ValidatedDuplicateDeleteCandidate, DUPLICATE_RESULT_PAGE_SIZE,
 };
 use super::stream::DuplicateGroupStream;
-use crate::filesystem::metadata::{
-    diagnostic_path, display_path, modified_ms, native_path_string, now_ms,
-};
+use crate::filesystem::metadata::{diagnostic_path, display_path, modified_ms, native_path_string};
 use crate::filesystem::{
     permanent_delete::{
         delete_file_candidate_permanently, delete_path_permanently,
         prepare_path_for_permanent_delete,
     },
-    PermanentDeleteBatchResult, PermanentDeleteCandidate, PermanentDeleteFailure,
+    PermanentDeleteBatchResult, PermanentDeleteCandidate,
 };
 use crate::history::{file_cleanup_record, FileCleanupHistoryCategory, HistoryService};
 use crate::shared::operation::{CoordinatedOperationKind, OperationGuard};
@@ -251,7 +249,7 @@ impl HashFailureDiagnostics {
 struct DuplicateProgress {
     operation_id: u64,
     callback: Box<dyn Fn(TraversalProgress) + Send + Sync>,
-    started_at_ms: u64,
+    started_at: Instant,
     last_emit_ms: AtomicU64,
     items_scanned: AtomicU64,
     bytes_scanned: AtomicU64,
@@ -370,8 +368,8 @@ impl DuplicateProgress {
         Self {
             operation_id,
             callback: Box::new(callback),
-            started_at_ms: now_ms(),
-            last_emit_ms: AtomicU64::new(0),
+            started_at: Instant::now(),
+            last_emit_ms: AtomicU64::new(u64::MAX),
             items_scanned: AtomicU64::new(0),
             bytes_scanned: AtomicU64::new(0),
             completed_steps: AtomicU64::new(0),
@@ -449,13 +447,14 @@ impl DuplicateProgress {
         found_items: u64,
         found_bytes: u64,
     ) {
-        let current_ms = now_ms();
+        let current_ms = u64::try_from(self.started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
         if force {
             self.last_emit_ms.store(current_ms, Ordering::Release);
         } else if self
             .last_emit_ms
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |previous_ms| {
-                (current_ms.saturating_sub(previous_ms) >= PROGRESS_INTERVAL_MS)
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |previous_ms| {
+                (previous_ms == u64::MAX
+                    || current_ms.saturating_sub(previous_ms) >= PROGRESS_INTERVAL_MS)
                     .then_some(current_ms)
             })
             .is_err()
@@ -475,7 +474,7 @@ impl DuplicateProgress {
             total_steps: self.total_steps.load(Ordering::Relaxed),
             found_items,
             found_bytes,
-            elapsed_ms: current_ms.saturating_sub(self.started_at_ms),
+            elapsed_ms: current_ms,
         });
     }
 }
@@ -505,6 +504,7 @@ impl NativeCandidateCollector<'_> {
         let mut pruned_roots = HashSet::<PathBuf>::new();
         let summary = current_platform().fast_analysis_records(
             FastAnalysisQuery {
+                retained_file_limit: 0,
                 name_exclusions: self.exclusions.names(),
                 excluded_roots: self.exclusions.roots(),
                 root,
@@ -515,7 +515,9 @@ impl NativeCandidateCollector<'_> {
             &|| self.operation.cancelled().load(Ordering::Relaxed),
             &mut |path, file_count, bytes| self.progress.observe_batch(path, file_count, bytes),
             &mut |record| match record {
-                FastAnalysisRecord::Directory { .. } => Ok(()),
+                FastAnalysisRecord::Directory { .. }
+                | FastAnalysisRecord::HardLinkedFile { .. }
+                | FastAnalysisRecord::AnalysisFile(_) => Ok(()),
                 FastAnalysisRecord::LargeFileCandidate(path) => {
                     if self.exclusions.matches(&path) {
                         return Ok(());
@@ -696,7 +698,7 @@ impl DuplicateFileService {
         )?;
         let operation = OperationGuard::start(CoordinatedOperationKind::PermanentDelete)?;
         let started = Instant::now();
-        let started_at_ms = now_ms();
+        let started_at_ms = crate::shared::clock::unix_time_ms();
         let requested_count = candidates.len();
         let expected_bytes = candidates
             .iter()
@@ -712,6 +714,8 @@ impl DuplicateFileService {
             .map(|candidate| diagnostic_path(Path::new(&candidate.candidate.path)))
             .collect::<Vec<_>>();
         let mut result = PermanentDeleteBatchResult {
+            released_bytes_is_estimate: false,
+            already_absent_paths: Vec::new(),
             removed_paths: Vec::new(),
             failed: Vec::new(),
             released_bytes: 0,
@@ -721,34 +725,70 @@ impl DuplicateFileService {
             let candidate = validated.candidate.clone();
             let deletion = match validated.kind {
                 DuplicateGroupKind::File => delete_file_candidate_permanently(&candidate)
-                    .map(|(target, usage)| (target, usage, 1, false))
-                    .map_err(|error| error.to_string()),
+                    .map(|(target, usage)| (target, usage, 1, false)),
                 DuplicateGroupKind::Directory => {
                     delete_duplicate_directory_candidate(&validated, &operation)
                 }
             };
             match deletion {
                 Ok((target, usage, file_count, is_directory)) => {
+                    result.released_bytes_is_estimate |= is_directory;
                     result.released_bytes =
                         result.released_bytes.saturating_add(usage.allocated_bytes);
                     result.removed_paths.push(candidate.path);
                     cache::remove_entry(&target, usage, file_count, is_directory);
                     hash_cache::invalidate_containing(&target);
                 }
-                Err(error) => result.failed.push(PermanentDeleteFailure {
-                    path: candidate.path,
-                    message: error,
-                }),
+                Err(error) if error.is_not_found() => {
+                    if result.already_absent_paths.len() < 8 {
+                        log::info!("permanent_delete_candidate_skipped domain=duplicates operation_id={} scan_id={} path={} stage={} native_code={:?} outcome=already_absent", operation.id(), scan_id,
+                            diagnostic_path(Path::new(&candidate.path)), error.stage(), error.native_code());
+                    }
+                    hash_cache::invalidate_containing(Path::new(&candidate.path));
+                    result.already_absent_paths.push(candidate.path);
+                }
+                Err(error) => {
+                    result.released_bytes_is_estimate |= error.is_partial();
+                    if result.failed.len() < 8 {
+                        log::warn!("permanent_delete_candidate_failed domain=duplicates operation_id={} scan_id={} path={} stage={} native_code={:?} partial={} outcome=retained_or_partial error={}", operation.id(), scan_id,
+                            diagnostic_path(Path::new(&candidate.path)), error.stage(), error.native_code(), error.is_partial(), mangodisk_platform::diagnostics::text(&error));
+                    }
+                    result.failed.push(error.into_failure(candidate.path));
+                }
             }
         }
-        if !result.removed_paths.is_empty() {
-            synchronize_result_session(scan_id, result.removed_paths.clone())?;
+        #[cfg(windows)]
+        crate::filesystem::permanent_delete_diagnostics::log_failed_volume_samples(
+            "duplicates",
+            operation.id(),
+            scan_id,
+            &result.failed,
+        );
+        let reconciled_paths = result
+            .removed_paths
+            .iter()
+            .chain(&result.already_absent_paths)
+            .cloned()
+            .collect::<Vec<_>>();
+        if !reconciled_paths.is_empty() {
+            synchronize_result_session(scan_id, reconciled_paths)?;
+        }
+        if !result.already_absent_paths.is_empty()
+            || result.failed.iter().any(|failure| failure.details.partial)
+        {
+            if let Err(error) = cache::clear_all() {
+                log::warn!("permanent_delete_cache_invalidation_failed domain=duplicates operation_id={} error={}", operation.id(), mangodisk_platform::diagnostics::text(&error));
+            }
         }
         let history_record = file_cleanup_record(
-            format!("duplicate-file-cleanup-{}-{}", operation.id(), now_ms()),
+            format!(
+                "duplicate-file-cleanup-{}-{}",
+                operation.id(),
+                crate::shared::clock::unix_time_ms()
+            ),
             FileCleanupHistoryCategory::DuplicateFiles,
             started_at_ms,
-            now_ms(),
+            crate::shared::clock::unix_time_ms(),
             selected_paths,
             expected_bytes,
             &result,
@@ -761,14 +801,16 @@ impl DuplicateFileService {
             );
         }
         log::info!(
-            "duplicate_permanent_delete_finished operation_id={} scan_id={} requested_count={} path_sample={:?} selected_logical_bytes={} removed_count={} failed_count={} released_allocated_bytes={} elapsed_ms={}",
+            "duplicate_permanent_delete_finished operation_id={} scan_id={} requested_count={} path_sample={:?} selected_logical_bytes={} removed_count={} already_absent_count={} failed_count={} suppressed_failure_count={} released_allocated_bytes={} elapsed_ms={}",
             operation.id(),
             scan_id,
             requested_count,
             path_sample,
             expected_bytes,
             result.removed_paths.len(),
+            result.already_absent_paths.len(),
             result.failed.len(),
+            result.failed.len().saturating_sub(8),
             result.released_bytes,
             started.elapsed().as_millis()
         );
@@ -1491,7 +1533,7 @@ impl DuplicateFileService {
                     .iter()
                     .map(|path| display_path(path))
                     .collect(),
-                scanned_at_ms: now_ms(),
+                scanned_at_ms: crate::shared::clock::unix_time_ms(),
                 scanned_file_count,
                 skipped_count,
                 duplicate_file_count,
@@ -1514,61 +1556,72 @@ impl DuplicateFileService {
 fn delete_duplicate_directory_candidate(
     validated: &ValidatedDuplicateDeleteCandidate,
     operation: &OperationGuard,
-) -> Result<(PathBuf, FileSpaceUsage, u64, bool), String> {
+) -> Result<
+    (PathBuf, FileSpaceUsage, u64, bool),
+    crate::filesystem::permanent_delete::PermanentDeleteError,
+> {
+    use crate::filesystem::{permanent_delete::PermanentDeleteError, PermanentDeleteFailureReason};
     let candidate = &validated.candidate;
     let requested_target = PathBuf::from(&candidate.path);
-    let prepared =
-        prepare_path_for_permanent_delete(&requested_target).map_err(|error| error.to_string())?;
-    current_platform()
-        .validate_path_no_links(&requested_target)
-        .map_err(|error| error.to_string())?;
+    let prepared = prepare_path_for_permanent_delete(&requested_target)?;
     let metadata = prepared.metadata();
     if !metadata.is_dir() || current_platform().is_link_like(metadata) {
-        return Err("only regular directories can be permanently deleted".to_string());
+        return Err(PermanentDeleteError::before_mutation(
+            "only regular directories can be permanently deleted",
+        )
+        .with_failure_reason(PermanentDeleteFailureReason::Protected));
     }
     if candidate.expected_modified_at_ms.is_none()
         || modified_ms(metadata) != candidate.expected_modified_at_ms
     {
-        return Err("the directory changed after scanning".to_string());
+        return Err(
+            PermanentDeleteError::before_mutation("the directory changed after scanning")
+                .with_failure_reason(PermanentDeleteFailureReason::ItemChanged),
+        );
     }
 
     let target = current_platform()
         .canonicalize_no_links(&requested_target)
-        .map_err(|error| format!("failed to access the requested directory: {error}"))?;
+        .map_err(PermanentDeleteError::from)?;
     let root = current_platform()
         .canonicalize_no_links(Path::new(&validated.scan_root))
-        .map_err(|error| format!("failed to access the duplicate scan root: {error}"))?;
+        .map_err(PermanentDeleteError::from)?;
     if validated.protected_roots.iter().any(|protected_root| {
         let protected_root = Path::new(protected_root);
         current_platform().path_is_same_or_child(&target, protected_root)
             || current_platform().path_is_same_or_child(protected_root, &target)
     }) {
-        return Err("a protected duplicate item cannot be deleted".to_string());
+        return Err(PermanentDeleteError::before_mutation(
+            "a protected duplicate item cannot be deleted",
+        )
+        .with_failure_reason(PermanentDeleteFailureReason::Protected));
     }
     if current_platform().paths_equal(&target, &root)
         || !current_platform().path_is_same_or_child(&target, &root)
     {
-        return Err("the directory is outside the current duplicate scan root".to_string());
+        return Err(PermanentDeleteError::before_mutation(
+            "the directory is outside the current duplicate scan root",
+        )
+        .with_failure_reason(PermanentDeleteFailureReason::Protected));
     }
     if current_platform()
         .should_skip(&target, &root, ScanPurpose::DuplicateFiles)
         .is_some()
     {
-        return Err("MangoDisk cannot process a protected duplicate directory".to_string());
+        return Err(PermanentDeleteError::before_mutation(
+            "MangoDisk cannot process a protected duplicate directory",
+        )
+        .with_failure_reason(PermanentDeleteFailureReason::Protected));
     }
-    let usage = verify_live_directory(
-        &target,
-        &validated.expected_hash,
-        candidate.expected_bytes,
-        validated.expected_file_count,
-        operation,
-    )?;
-    let verified_target = current_platform()
-        .canonicalize_no_links(&requested_target)
-        .map_err(|error| error.to_string())?;
-    if !current_platform().paths_equal(&verified_target, &target) {
-        return Err("the directory changed during safety validation".to_string());
-    }
+    // Directory duplication is established by scanning. Deletion keeps a cheap
+    // metadata check instead of reading every file again to rebuild its digest.
+    operation
+        .ensure_not_cancelled()
+        .map_err(|error| PermanentDeleteError::before_mutation(error.to_string()))?;
+    let usage = FileSpaceUsage {
+        logical_bytes: candidate.expected_bytes,
+        allocated_bytes: validated.expected_allocated_bytes,
+    };
 
     match delete_path_permanently(
         prepared,
@@ -1576,23 +1629,7 @@ fn delete_duplicate_directory_candidate(
         validated.expected_file_count,
     ) {
         Ok(()) => Ok((target, usage, validated.expected_file_count, true)),
-        Err(error) if error.is_partial() && !requested_target.exists() => {
-            // The same-volume staging move already removed the selected path. Keep the result UI
-            // synchronized even when best-effort cleanup of the private staging tree was partial.
-            log::warn!(
-                "duplicate_directory_staging_cleanup_partial operation_id={} released_logical_bytes={} error={}",
-                operation.id(),
-                error.released_bytes(),
-                mangodisk_platform::diagnostics::text(&error)
-            );
-            Ok((
-                target,
-                FileSpaceUsage::logical_only(error.released_bytes()),
-                error.affected_item_count(),
-                true,
-            ))
-        }
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(error),
     }
 }
 
@@ -2520,3 +2557,7 @@ fn elapsed_ms(started: Instant) -> u64 {
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "deletion_tests.rs"]
+mod deletion_tests;

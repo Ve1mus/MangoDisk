@@ -18,6 +18,11 @@ impl Presentation {
             let mut stalled = false;
             let mut panel_seeded = false;
             while events.recv().is_ok() {
+                // A native tray call can wait for the main thread. Until bootstrap
+                // finishes, taking DisplayState here could deadlock setup's first apply.
+                if !state.display_initialized.load(Ordering::Acquire) {
+                    continue;
+                }
                 let started = std::time::Instant::now();
                 // Preference commits and publications share a gate. Sampling never waits
                 // for this gate, and only the newest reading survives a blocked shell.
@@ -57,6 +62,8 @@ impl Presentation {
                             // The main window only consumes overview metrics. Avoid serializing
                             // full process identities into a second WebView on every tick.
                             let mut overview = reading.clone();
+                            overview.resources.gpu_details = Default::default();
+                            overview.resources.gpu_detail_history = Default::default();
                             overview.resources.cpu_processes = Default::default();
                             overview.resources.memory_processes = Default::default();
                             let _ = app.emit_to(crate::MAIN_WINDOW_LABEL, READING_EVENT, &overview);

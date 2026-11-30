@@ -10,12 +10,18 @@ mod reporting;
 mod shared;
 mod startup;
 mod storage;
+mod system_capabilities;
+pub(crate) mod system_inventory;
 mod system_maintenance;
 pub mod system_resources;
 mod system_settings;
 
 pub const APPLICATION_IDENTIFIER: &str = "app.mangodisk.desktop";
 
+pub use applications::force_quit::{
+    execute as force_quit_running_application, ApplicationForceQuitResult,
+    ApplicationForceQuitStatus,
+};
 pub use applications::leftovers::{
     ApplicationLeftoverActionReason, ApplicationLeftoverActionResult,
     ApplicationLeftoverActionStatus, ApplicationLeftoverCandidate, ApplicationLeftoverConfidence,
@@ -43,12 +49,13 @@ pub use applications::uninstall::{
     ApplicationUninstallResult, ApplicationUninstallRisk, ApplicationUninstallScanResult,
     ApplicationUninstallService,
 };
+pub use applications::usage::{ApplicationUsagePersistence, ApplicationUsageService};
 pub use cleanup::{
     CleanupActionKind, CleanupActionReason, CleanupActionResult, CleanupActionStatus,
-    CleanupApplicationCloseRequest, CleanupApplicationIcon, CleanupAutomationProfile,
-    CleanupCategory, CleanupExecutionProgress, CleanupExecutionStage, CleanupGroup, CleanupPlan,
-    CleanupRequest, CleanupResult, CleanupScanEngineInfo, CleanupScanResult,
-    CleanupSourceBlockReason, CleanupSourceDetail, CleanupSourceSelection,
+    CleanupApplicationCloseIdentity, CleanupApplicationCloseRequest, CleanupApplicationIcon,
+    CleanupAutomationProfile, CleanupCategory, CleanupExecutionProgress, CleanupExecutionStage,
+    CleanupGroup, CleanupPlan, CleanupRequest, CleanupResult, CleanupScanEngineInfo,
+    CleanupScanResult, CleanupSourceBlockReason, CleanupSourceDetail, CleanupSourceSelection,
     CleanupSourceSelectionMode, CustomCleanupModifiedTime, CustomCleanupRule, RiskLevel,
     ScanItemStatus, ScanRuleResult, CLEANUP_AUTOMATION_PROFILE_SCHEMA_VERSION,
     CLEANUP_PLAN_SCHEMA_VERSION, CUSTOM_CLEANUP_RULE_SCHEMA_VERSION,
@@ -60,9 +67,11 @@ pub use developer_environments::{
     PythonEnvironmentDeleteOutcome, PythonEnvironmentDeleteResult, PythonEnvironmentScan,
 };
 pub use filesystem::{
-    metadata::diagnostic_path, DirectorySelectionOutcome, DirectorySelectionService, DiskInfo,
+    metadata::diagnostic_path, DirectorySelectionOutcome, DirectorySelectionService,
     OpenFileHolder, OpenFileHolderService, OpenFileHoldersResult, PermanentDeleteBatchResult,
-    PermanentDeleteCandidate, PermanentDeleteFailure, ResolvedDirectory, ScanExclusionOptions,
+    PermanentDeleteCandidate, PermanentDeleteFailure, PermanentDeleteFailureDetails,
+    PermanentDeleteFailureReason, PermanentDeleteFailureStage, ResolvedDirectory,
+    ScanExclusionOptions, VolumeInfo,
 };
 pub use history::{
     ApplicationLeftoverOperationDetails, ApplicationUninstallOperationDetails,
@@ -88,16 +97,17 @@ pub use privacy::{
     PRIVACY_PLAN_SCHEMA_VERSION, PRIVACY_SCAN_SCHEMA_VERSION,
 };
 pub use reporting::{
-    BaselineArtifacts, BaselineComparisonArtifacts, BaselineComparisonOptions,
-    BenchmarkDatasetArtifacts, BenchmarkDatasetOptions, BenchmarkDatasetService,
-    BenchmarkSourceInfo, CleanupBaselineComparisonService, CleanupBaselineOptions,
-    CleanupBaselineService, EngineBenchmarkArtifacts, EngineBenchmarkComparisonArtifacts,
-    EngineBenchmarkComparisonOptions, EngineBenchmarkComparisonService, EngineBenchmarkOptions,
-    EngineBenchmarkService,
+    AnalysisExportFormat, AnalysisExportReceipt, AnalysisReport, BaselineArtifacts,
+    BaselineComparisonArtifacts, BaselineComparisonOptions, BenchmarkDatasetArtifacts,
+    BenchmarkDatasetOptions, BenchmarkDatasetService, BenchmarkSourceInfo,
+    CleanupBaselineComparisonService, CleanupBaselineOptions, CleanupBaselineService,
+    EngineBenchmarkArtifacts, EngineBenchmarkComparisonArtifacts, EngineBenchmarkComparisonOptions,
+    EngineBenchmarkComparisonService, EngineBenchmarkOptions, EngineBenchmarkService,
 };
 pub use shared::{
-    configure_application_paths, ApplicationPaths, CoreError, CoreErrorCode, CoreErrorReason,
-    CoreResult, OperationCancellationToken, ProgressSink, TraversalProgress, TraversalStage,
+    configure_application_paths, ApplicationPaths, ApplicationRestartGuard, CoreError,
+    CoreErrorCode, CoreErrorReason, CoreResult, OperationCancellationToken, ProgressSink,
+    TraversalProgress, TraversalStage,
 };
 pub use startup::{
     StartupAggregateConfiguredState, StartupAggregateControlState, StartupArtifact, StartupCatalog,
@@ -111,7 +121,10 @@ pub use startup::{
     StartupTrustState, STARTUP_CATALOG_SCHEMA_VERSION, STARTUP_CHANGE_PLAN_SCHEMA_VERSION,
 };
 pub use storage::analysis::{
-    AnalysisDeleteResult, AnalysisResult, AnalysisService, DirectoryEntryInfo,
+    AnalysisCoverage, AnalysisDeleteBatchResult, AnalysisDeleteFailure, AnalysisDeleteResult,
+    AnalysisEntrySizeStatus, AnalysisExportRequest, AnalysisRemainderPage,
+    AnalysisRemainderRequest, AnalysisResult, AnalysisScanMode, AnalysisService,
+    DirectoryEntryInfo, ANALYSIS_SCAN_POLICY_VERSION,
 };
 pub use storage::duplicates::{
     DuplicateEntryDeletePolicy, DuplicateFileEntry, DuplicateFileService, DuplicateFilesResult,

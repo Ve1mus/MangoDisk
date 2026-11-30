@@ -7,7 +7,7 @@ import MdDialogHeader from '@/components/custom/md-dialog-header.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { ICON_NAMES } from '@/lib/models/ui';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 
 defineProps<{
   open: boolean;
@@ -95,7 +95,7 @@ const { t } = useI18n({ useScope: 'global' });
 .risk-dialog-note :deep(svg) {
   flex: none;
   margin-top: 1px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .risk-dialog-footer :deep(button) {

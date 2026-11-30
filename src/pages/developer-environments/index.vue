@@ -17,12 +17,12 @@ import type {
   HomebrewPackage,
   PythonEnvironment,
   PythonEnvironmentFlag,
-} from '@/lib/models/developer-environments';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { pythonEnvironmentFlags, pythonEnvironmentName } from '@/lib/utils/developer-environments';
-import * as FormatUtils from '@/lib/utils/format';
+} from '@/lib/models/applications/developer-environments';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { pythonEnvironmentFlags, pythonEnvironmentName } from '@/lib/utils/applications/developer-environments';
+import { FormatService } from '@/lib/services/presentation/format-service';
 import { useAppStore } from '@/stores/app-store';
 import { homebrewKey, useDeveloperEnvironmentsStore } from '@/stores/developer-environments-store';
 
@@ -85,7 +85,7 @@ const summary = computed(() => {
   if (!inventory) return '';
   const count = tab.value === 'homebrew' ? homebrewPackages.value.length : pythonEnvironments.value.length;
   return t('developerEnvironments.summary', {
-    count: FormatUtils.integer(count),
+    count: FormatService.integer(count),
     size: ByteSizeService.bytes(inventory.totalBytes),
   });
 });
@@ -99,7 +99,7 @@ const notice = computed(() => {
       text: t(HOMEBREW_NOTICE_KEYS[current.outcome], {
         name: current.name,
         size,
-        names: FormatUtils.list(current.requiredBy, locale.value),
+        names: FormatService.list(current.requiredBy, locale.value),
       }),
     } as const;
   }
@@ -114,7 +114,7 @@ function scanCurrent() {
 }
 
 function date(timestamp: number | null): string {
-  return timestamp ? FormatUtils.dateTime(timestamp, locale.value) : '';
+  return timestamp ? FormatService.dateTime(timestamp, locale.value) : '';
 }
 
 function toggle(key: string) {
@@ -297,7 +297,7 @@ async function reveal(path: string) {
                 <template v-if="item.pythonVersion">
                   {{ t('developerEnvironments.python.version', { version: item.pythonVersion }) }} ·
                 </template>
-                {{ t('developerEnvironments.python.files', { count: FormatUtils.integer(item.fileCount) }) }}
+                {{ t('developerEnvironments.python.files', { count: FormatService.integer(item.fileCount) }) }}
                 <template v-if="item.createdAtMs">
                   · {{ t('developerEnvironments.python.createdAt', { date: date(item.createdAtMs) }) }}
                 </template>
@@ -311,7 +311,7 @@ async function reveal(path: string) {
               variant="outline"
               type="button"
               size="sm"
-              class="hover:border-destructive/50 hover:text-destructive"
+              class="hover:border-destructive/50 hover:text-destructive-text"
               :disabled="store.busy"
               :aria-busy="store.removing === item.path"
               @click="pendingPython = item"

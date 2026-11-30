@@ -24,15 +24,15 @@ import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { SystemSettingCategory, SystemSettingItem } from '@/lib/models/system-settings';
-import { ICON_NAMES } from '@/lib/models/ui';
+import type { SystemSettingCategory, SystemSettingItem } from '@/lib/models/system-settings/system-settings';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 import {
   isSystemOptimizationPresetMode,
   systemOptimizationHighRiskEnables,
   systemOptimizationModesForPlatform,
   systemOptimizationPendingChanges,
   type SystemOptimizationMode,
-} from '@/lib/utils/system-settings-mode';
+} from '@/lib/utils/system-settings/system-settings-mode';
 import { useSystemSettingsStore } from '@/stores/system-settings-store';
 
 import MdSystemSettingRiskDialog from './components/md-system-setting-risk-dialog.vue';
@@ -49,7 +49,6 @@ type OptimizationCategoryFilter = 'pending' | 'all' | SystemSettingCategory;
 const activeCategory = ref<OptimizationCategoryFilter>('all');
 const optimizationScroll = ref<InstanceType<typeof MdCatalogList> | null>(null);
 const riskDialogOpen = ref(false);
-const draftNoticeShown = ref(false);
 
 const categories: SystemSettingCategory[] = [
   'performance',
@@ -192,10 +191,6 @@ function itemMessage(item: SystemSettingItem, field: 'description' | 'name'): st
 
 function toggleItem(item: SystemSettingItem, optimized: boolean) {
   store.setDesiredOptimized(item.settingId, optimized);
-  if (!draftNoticeShown.value) {
-    draftNoticeShown.value = true;
-    toast.info(t('systemOptimization.feedback.draftNotice'));
-  }
 }
 
 function desiredState(item: SystemSettingItem): boolean {
@@ -325,7 +320,7 @@ watch(
       </MdActionBarContainer>
     </template>
 
-    <MdResultWorkspace v-if="store.catalog" class="optimization-workspace">
+    <MdResultWorkspace v-if="store.catalog">
       <template #header>
         <MdResultFilterToolbar>
           <MdCategoryFilter
@@ -448,9 +443,6 @@ watch(
 .optimization-page :deep(.md-page-content) {
   gap: 0;
 }
-.optimization-workspace {
-  background: var(--card);
-}
 .optimization-action-bar {
   gap: 12px;
   padding: 2px 10px 2px 14px;
@@ -476,7 +468,7 @@ watch(
 }
 .change-summary:hover:not(:disabled) strong,
 .change-summary:focus-visible strong {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .change-summary:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--ring) 35%, transparent);
@@ -526,7 +518,7 @@ watch(
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: var(--font-content-meta);
   font-weight: 500;
   white-space: nowrap;

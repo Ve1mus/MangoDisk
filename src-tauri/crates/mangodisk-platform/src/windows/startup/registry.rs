@@ -203,6 +203,40 @@ fn scan_key(
     Ok(())
 }
 
+pub(super) fn log_change_request(request: &PlatformStartupChangeRequest) {
+    if request.source_id != "windows.registry.run" {
+        return;
+    }
+    for source in registry_sources() {
+        let prefix = provider_item_prefix(source);
+        let Some(value_name) = request.provider_item_id.strip_prefix(&prefix) else {
+            continue;
+        };
+        let display_name = &request.expected_artifact.display_name;
+        // Provider IDs normalize case. A default value instead has a derived display label,
+        // which must never replace its empty native value name in diagnostics.
+        let value_name = if display_name.to_lowercase() == value_name {
+            display_name.as_str()
+        } else {
+            value_name
+        };
+        log::info!(
+            "windows_startup_registry_change_requested provider_item_id={} display_name={} registry_root={} registry_key={} registry_view={} registry_value_name={} approval_key={} desired_state={:?}",
+            crate::diagnostics::text(&request.provider_item_id),
+            crate::diagnostics::text(display_name),
+            source.root_name,
+            crate::diagnostics::text(source.key_path),
+            source.view_name,
+            crate::diagnostics::text(value_name),
+            crate::diagnostics::text(
+                &source.approval_bucket.map(|bucket| format!(r"{STARTUP_APPROVED_PATH}\{bucket}")).unwrap_or_default()
+            ),
+            request.desired_state
+        );
+        break;
+    }
+}
+
 pub(super) fn change(
     request: &PlatformStartupChangeRequest,
 ) -> PlatformResult<PlatformStartupChangeResult> {
@@ -265,7 +299,7 @@ pub(super) fn change(
                     .set_raw_value(
                         &value_name,
                         &RegValue {
-                            bytes,
+                            bytes: bytes.into(),
                             vtype: REG_BINARY,
                         },
                     )
@@ -382,11 +416,11 @@ pub(super) fn desired_configured_state(
 }
 
 pub(super) fn changed_startup_approved_bytes(
-    existing: Option<&RegValue>,
+    existing: Option<&RegValue<'_>>,
     desired: PlatformStartupDesiredState,
 ) -> PlatformResult<Vec<u8>> {
     let mut bytes = existing
-        .map(|value| value.bytes.clone())
+        .map(|value| value.bytes.to_vec())
         .unwrap_or_else(|| vec![0; 12]);
     if bytes.len() < 12 {
         return Err(PlatformError::new(
@@ -407,6 +441,15 @@ pub(super) fn changed_startup_approved_bytes(
         }
     };
     Ok(bytes)
+}
+
+fn provider_item_prefix(source: RegistrySource) -> String {
+    format!(
+        "registry:{}:{}:{}:",
+        source.root_name,
+        source.view_name,
+        source.key_path.to_lowercase()
+    )
 }
 
 fn artifact_from_value(
@@ -452,10 +495,8 @@ fn artifact_from_value(
     let metadata_description_available = version_metadata.description.is_some();
     PlatformStartupArtifact {
         provider_item_id: format!(
-            "registry:{}:{}:{}:{}",
-            source.root_name,
-            source.view_name,
-            source.key_path.to_lowercase(),
+            "{}{}",
+            provider_item_prefix(source),
             value_name.to_lowercase()
         ),
         source_kind: PlatformStartupSourceKind::RegistryRun,
@@ -632,6 +673,19 @@ mod tests {
     use winreg::{enums::REG_BINARY, RegKey, RegValue};
 
     #[test]
+    fn registry_provider_identity_preserves_value_name_boundaries() {
+        let source = registry_sources()
+            .into_iter()
+            .next()
+            .expect("the current-user Run source must exist");
+        let artifact = artifact_from_value(source, "Fixture:\u{503c}\nName", "cmd.exe", None);
+        assert_eq!(
+            artifact.provider_item_id,
+            "registry:hkcu:64:software\\microsoft\\windows\\currentversion\\run:fixture:\u{503c}\nname"
+        );
+    }
+
+    #[test]
     fn quoted_command_preserves_executable_and_arguments() {
         let values =
             split_command_line(r#""C:\Program Files\Example\agent.exe" --silent "two words""#);
@@ -711,7 +765,7 @@ mod tests {
     #[test]
     fn startup_approved_change_preserves_native_payload() {
         let original = RegValue {
-            bytes: vec![0x02, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11],
+            bytes: vec![0x02, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11].into(),
             vtype: REG_BINARY,
         };
 
@@ -726,7 +780,7 @@ mod tests {
     #[test]
     fn startup_approved_change_rejects_truncated_payload() {
         let original = RegValue {
-            bytes: vec![0x02, 0],
+            bytes: vec![0x02, 0].into(),
             vtype: REG_BINARY,
         };
 
@@ -877,7 +931,7 @@ mod tests {
                     bytes: {
                         let mut bytes = vec![0x02; 12];
                         bytes[0] = 0x03;
-                        bytes
+                        bytes.into()
                     },
                     vtype: REG_BINARY,
                 },
@@ -1082,8 +1136,8 @@ mod tests {
 
     struct RegistryFixtureGuard {
         value_name: String,
-        previous_run: Option<RegValue>,
-        previous_approval: Option<RegValue>,
+        previous_run: Option<RegValue<'static>>,
+        previous_approval: Option<RegValue<'static>>,
     }
 
     impl Drop for RegistryFixtureGuard {
@@ -1108,7 +1162,7 @@ mod tests {
         }
     }
 
-    fn restore_registry_value(key: &RegKey, name: &str, previous: Option<&RegValue>) {
+    fn restore_registry_value(key: &RegKey, name: &str, previous: Option<&RegValue<'_>>) {
         if let Some(previous) = previous {
             let _ = key.set_raw_value(name, previous);
         } else {

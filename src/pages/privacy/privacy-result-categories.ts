@@ -1,5 +1,5 @@
-import type { PrivacyCategory, PrivacyDataKind, PrivacyItem } from '@/lib/models/privacy';
-import { isPrivacyItemActionable } from '@/lib/utils/privacy-selection';
+import type { PrivacyCategory, PrivacyDataKind, PrivacyItem } from '@/lib/models/privacy/privacy';
+import { isPrivacyItemActionable } from '@/lib/utils/privacy/privacy-selection';
 
 export type PrivacyCategorySelection = 'all' | 'partial' | 'none';
 
@@ -50,6 +50,7 @@ const PRIVACY_BROWSER_SOURCE_ORDER: readonly string[] = [
   'opera',
   'samsung_internet',
   'brave',
+  'brave-origin',
   '360_safe_browser',
   'yandex',
   'qq_browser',

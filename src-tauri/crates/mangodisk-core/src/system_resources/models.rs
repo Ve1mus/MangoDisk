@@ -8,6 +8,7 @@ pub struct MemoryOverview {
     pub free_bytes: u64,
     pub swap_used_bytes: u64,
     pub used_percent: u8,
+    pub pressure: mangodisk_platform::system_resources::memory::MemoryPressure,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -20,6 +21,7 @@ pub struct ApplicationIdentity {
     pub icon_path: Option<String>,
     pub is_bundle: bool,
     pub can_quit: bool,
+    pub can_force_quit: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

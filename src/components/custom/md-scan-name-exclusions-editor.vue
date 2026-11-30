@@ -18,9 +18,9 @@ import {
   SCAN_EXCLUSION_SCOPES,
   type ScanExcludedName,
   type ScanExclusionScope,
-} from '@/lib/models/storage-scan';
-import { ICON_NAMES, TOOLTIP_OPEN_DELAY_MS } from '@/lib/models/ui';
-import { validExcludedName } from '@/lib/utils/storage-scan-preference';
+} from '@/lib/models/storage/storage-scan';
+import { ICON_NAMES, TOOLTIP_OPEN_DELAY_MS } from '@/lib/models/presentation/ui';
+import { validExcludedName } from '@/lib/utils/storage/storage-scan-preference';
 
 const props = defineProps<{ names: ScanExcludedName[]; disabled: boolean }>();
 const emit = defineEmits<{ 'update:names': [names: ScanExcludedName[]] }>();
@@ -182,6 +182,7 @@ function setHelpOpen(item: ScanExcludedName, open: boolean) {
                 <span>{{ t('storageScanExclusions.exactName') }}</span>
                 <Input
                   v-model="name"
+                  class="h-10"
                   :disabled="disabled"
                   :placeholder="t('storageScanExclusions.namePlaceholder')"
                   :aria-invalid="!!error"
@@ -346,7 +347,7 @@ function setHelpOpen(item: ScanExcludedName, open: boolean) {
 }
 .name-error {
   margin-top: 8px;
-  color: var(--destructive);
+  color: var(--destructive-text);
   font-size: var(--font-content-meta);
 }
 .name-kind {

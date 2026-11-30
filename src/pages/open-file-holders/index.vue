@@ -10,12 +10,12 @@ import MdSpinner from '@/components/custom/md-spinner.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { ApplicationCloseMode } from '@/lib/models/application-close';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { FolderSelectionService } from '@/lib/services/folder-selection-service';
-import * as FormatUtils from '@/lib/utils/format';
-import { groupHoldersByApplication, type OpenFileApplication } from '@/lib/utils/open-file-holders';
+import type { ApplicationCloseMode } from '@/lib/models/applications/application-close';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { FolderSelectionService } from '@/lib/services/storage/folder-selection-service';
+import { FormatService } from '@/lib/services/presentation/format-service';
+import { groupHoldersByApplication, type OpenFileApplication } from '@/lib/utils/filesystem/open-file-holders';
 import { useAppStore } from '@/stores/app-store';
 import { useOpenFileHoldersStore } from '@/stores/open-file-holders-store';
 
@@ -133,9 +133,9 @@ async function reveal(path: string) {
           <span class="text-sm text-muted-foreground">
             {{
               t('openFileHolders.summary', {
-                applications: FormatUtils.integer(totals.applications),
-                processes: FormatUtils.integer(totals.processes),
-                files: FormatUtils.integer(totals.files),
+                applications: FormatService.integer(totals.applications),
+                processes: FormatService.integer(totals.processes),
+                files: FormatService.integer(totals.files),
               })
             }}
           </span>

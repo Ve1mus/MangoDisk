@@ -1,7 +1,8 @@
 mod parser;
 
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    cmp::Reverse,
+    collections::{BinaryHeap, HashMap, HashSet, VecDeque},
     env,
     ffi::OsString,
     path::{Path, PathBuf},
@@ -9,8 +10,8 @@ use std::{
 };
 
 use crate::{
-    FastAnalysisRecord, FastAnalysisScanError, FastAnalysisSummary, FileSpaceUsage,
-    LargeFileCandidateScanError, LargeFileCandidateSummary, Platform, ScanPurpose,
+    FastAnalysisFile, FastAnalysisRecord, FastAnalysisScanError, FastAnalysisSummary,
+    FileSpaceUsage, LargeFileCandidateScanError, LargeFileCandidateSummary, Platform, ScanPurpose,
 };
 
 use super::native_io::{file_id, OwnedHandle, VolumePaths};
@@ -50,7 +51,9 @@ struct DirectoryTotals {
     logical_bytes: u64,
     allocated_bytes: u64,
     file_count: u64,
+    direct_file_count: u64,
     skipped_count: u64,
+    omissions: crate::ScanOmissionCounts,
 }
 
 impl DirectoryTotals {
@@ -63,6 +66,7 @@ impl DirectoryTotals {
     }
 
     fn checked_add_assign(&mut self, other: Self) -> Result<(), LayoutScanError> {
+        self.omissions.merge(other.omissions);
         self.logical_bytes = self
             .logical_bytes
             .checked_add(other.logical_bytes)
@@ -99,13 +103,19 @@ impl DirectoryTotals {
             .ok_or_else(|| {
                 LayoutScanError::Platform("directory_allocation_overflow".to_string())
             })?;
+        self.direct_file_count += u64::from(usage.allocated_bytes > 0);
         self.file_count = self.file_count.checked_add(1).ok_or_else(|| {
             LayoutScanError::Platform("directory_file_count_overflow".to_string())
         })?;
         Ok(())
     }
 
-    fn checked_add_skipped(&mut self) -> Result<(), LayoutScanError> {
+    fn checked_add_skipped(&mut self, reason: crate::SkipReason) -> Result<(), LayoutScanError> {
+        match reason {
+            crate::SkipReason::LinkOrMount => self.omissions.link_or_mount += 1,
+            crate::SkipReason::PermissionDenied => self.omissions.permission_denied += 1,
+            crate::SkipReason::SystemCritical => self.omissions.excluded += 1,
+        }
         self.skipped_count = self.skipped_count.checked_add(1).ok_or_else(|| {
             LayoutScanError::Platform("directory_skipped_count_overflow".to_string())
         })?;
@@ -117,6 +127,7 @@ impl DirectoryTotals {
 enum LayoutCollectionMode {
     CandidatesOnly,
     FullAnalysis,
+    AnalysisWithFiles,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -147,6 +158,9 @@ struct LayoutCollection {
     direct_totals: HashMap<u64, DirectoryTotals>,
     candidates: Vec<CandidateRecord>,
     candidate_path_count: usize,
+    // Allocation, parent identity, name, and logical length. NTFS enumeration
+    // already supplies these facts; defer only a bounded subset until paths resolve.
+    analysis_files: BinaryHeap<Reverse<(u64, u64, OsString, u64)>>,
     page_count: u64,
     entry_count: u64,
     returned_bytes: u64,
@@ -365,7 +379,11 @@ fn collect_analysis(
     let collection = enumerate_layout(
         volume_handle.raw(),
         large_file_minimum_bytes,
-        LayoutCollectionMode::FullAnalysis,
+        if purpose == ScanPurpose::Analysis {
+            LayoutCollectionMode::AnalysisWithFiles
+        } else {
+            LayoutCollectionMode::FullAnalysis
+        },
         candidate_size_metric(purpose),
         is_cancelled,
     )?;
@@ -408,12 +426,41 @@ fn collect_analysis(
             .expect("a prevalidated directory must have completed totals");
         consumer(FastAnalysisRecord::Directory {
             path,
+            retained_file_limit: 0,
             logical_bytes: totals.logical_bytes,
             allocated_bytes: totals.allocated_bytes,
             file_count: totals.file_count,
+            direct_file_count: totals.direct_file_count,
             skipped_count: totals.skipped_count,
+            omissions: totals.omissions.with_unclassified(totals.skipped_count),
         })
         .map_err(LayoutScanError::Consumer)?;
+    }
+    if purpose == ScanPurpose::Analysis {
+        for Reverse((allocated_bytes, parent_id, name, logical_bytes)) in
+            prepared.collection.analysis_files.drain()
+        {
+            if is_cancelled() {
+                return Err(LayoutScanError::Cancelled);
+            }
+            let Some(parent) = prepared.path_cache.get(&parent_id).and_then(Option::as_ref) else {
+                continue;
+            };
+            let path = parent.join(name);
+            if platform
+                .should_skip(&path, root, ScanPurpose::LargeFiles)
+                .is_none()
+            {
+                consumer(FastAnalysisRecord::AnalysisFile(FastAnalysisFile {
+                    parent_file_count: 0,
+                    path,
+                    allocated_bytes,
+                    logical_bytes,
+                    modified_at_ms: None,
+                }))
+                .map_err(LayoutScanError::Consumer)?;
+            }
+        }
     }
     for candidate in prepared.collection.candidates.drain(..) {
         if is_cancelled() {
@@ -541,7 +588,12 @@ fn prepare_analysis(
             totals
                 .get_mut(&node.parent_id)
                 .expect("a visible parent must have an aggregate slot")
-                .checked_add_skipped()?;
+                .checked_add_skipped(match node.boundary {
+                    DirectoryBoundary::Reparse | DirectoryBoundary::RemotePlaceholder => {
+                        crate::SkipReason::LinkOrMount
+                    }
+                    _ => crate::SkipReason::SystemCritical,
+                })?;
         }
     }
 
@@ -893,63 +945,80 @@ mod tests {
                 (
                     root_id,
                     DirectoryTotals {
+                        omissions: Default::default(),
                         logical_bytes: 100,
                         allocated_bytes: 100,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 0,
                     },
                 ),
                 (
                     10,
                     DirectoryTotals {
+                        omissions: Default::default(),
                         logical_bytes: 10,
                         allocated_bytes: 10,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 0,
                     },
                 ),
                 (
                     11,
                     DirectoryTotals {
+                        omissions: crate::ScanOmissionCounts {
+                            link_or_mount: 1,
+                            ..Default::default()
+                        },
                         logical_bytes: 5,
                         allocated_bytes: 5,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 1,
                     },
                 ),
                 (
                     20,
                     DirectoryTotals {
+                        omissions: Default::default(),
                         logical_bytes: 1_000,
                         allocated_bytes: 1_000,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 0,
                     },
                 ),
                 (
                     21,
                     DirectoryTotals {
+                        omissions: Default::default(),
                         logical_bytes: 2_000,
                         allocated_bytes: 2_000,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 0,
                     },
                 ),
                 (
                     31,
                     DirectoryTotals {
+                        omissions: Default::default(),
                         logical_bytes: 4_000,
                         allocated_bytes: 4_000,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 0,
                     },
                 ),
                 (
                     41,
                     DirectoryTotals {
+                        omissions: Default::default(),
                         logical_bytes: 8_000,
                         allocated_bytes: 8_000,
                         file_count: 1,
+                        direct_file_count: 1,
                         skipped_count: 0,
                     },
                 ),
@@ -971,19 +1040,29 @@ mod tests {
         assert_eq!(
             prepared.root_totals,
             DirectoryTotals {
-                logical_bytes: 1_115,
-                allocated_bytes: 1_115,
-                file_count: 4,
-                // Reparse file under sample-user, System32, and junction.
-                skipped_count: 3,
+                omissions: crate::ScanOmissionCounts {
+                    link_or_mount: 2,
+                    ..Default::default()
+                },
+                logical_bytes: 3_115,
+                allocated_bytes: 3_115,
+                file_count: 5,
+                direct_file_count: 1,
+                // Reparse file under sample-user and the junction; System32 is readable.
+                skipped_count: 2,
             }
         );
         assert_eq!(
             prepared.totals[&10],
             DirectoryTotals {
+                omissions: crate::ScanOmissionCounts {
+                    link_or_mount: 1,
+                    ..Default::default()
+                },
                 logical_bytes: 15,
                 allocated_bytes: 15,
                 file_count: 2,
+                direct_file_count: 1,
                 skipped_count: 1,
             }
         );
@@ -991,13 +1070,15 @@ mod tests {
         assert_eq!(
             prepared.totals[&20],
             DirectoryTotals {
-                logical_bytes: 1_000,
-                allocated_bytes: 1_000,
-                file_count: 1,
-                skipped_count: 1,
+                omissions: Default::default(),
+                logical_bytes: 3_000,
+                allocated_bytes: 3_000,
+                file_count: 2,
+                direct_file_count: 1,
+                skipped_count: 0,
             }
         );
-        assert!(!prepared.totals.contains_key(&21));
+        assert_eq!(prepared.totals[&21].allocated_bytes, 2_000);
         assert!(!prepared.totals.contains_key(&30));
         assert!(!prepared.totals.contains_key(&40));
     }
@@ -1008,9 +1089,11 @@ mod tests {
         collection.direct_totals.insert(
             999,
             DirectoryTotals {
+                omissions: Default::default(),
                 logical_bytes: 1,
                 allocated_bytes: 1,
                 file_count: 1,
+                direct_file_count: 1,
                 skipped_count: 0,
             },
         );
@@ -1035,9 +1118,11 @@ mod tests {
     #[test]
     fn duplicate_progress_uses_logical_bytes_without_changing_disk_usage() {
         let totals = DirectoryTotals {
+            omissions: Default::default(),
             logical_bytes: 64 * 1024 * 1024,
             allocated_bytes: 4_096,
             file_count: 1,
+            direct_file_count: 1,
             skipped_count: 0,
         };
 

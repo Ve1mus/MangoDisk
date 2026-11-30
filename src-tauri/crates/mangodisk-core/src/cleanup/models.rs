@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{filesystem::DiskInfo, history::OperationRecord, ApplicationCloseMode};
+use crate::{filesystem::VolumeInfo, history::OperationRecord, ApplicationCloseMode};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -245,6 +245,16 @@ pub struct CleanupApplicationIcon {
     pub icon_path: String,
 }
 
+/// Rule-scoped application ownership for close selection; artwork may be unavailable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupApplicationCloseIdentity {
+    pub rule_id: String,
+    pub application_id: String,
+    pub application_name: Option<String>,
+    pub icon_path: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CleanupSourceBlockReason {
@@ -298,9 +308,10 @@ pub struct CleanupScanResult {
     /// Missing saved roots skipped during preparation, independent from IO warnings.
     pub missing_custom_root_count: u64,
     pub scanned_at_ms: u64,
-    pub disk: DiskInfo,
+    pub disk: VolumeInfo,
     pub rules: Vec<ScanRuleResult>,
     pub application_icons: Vec<CleanupApplicationIcon>,
+    pub application_close_identities: Vec<CleanupApplicationCloseIdentity>,
     pub warning_count: u64,
     /// Protected macOS app-data reads were denied; privacy settings may help.
     /// This observation does not assert that Full Disk Access is disabled.

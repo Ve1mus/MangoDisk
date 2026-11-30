@@ -2,13 +2,11 @@
   <img src="public/mangodisk.svg" width="40" alt="MangoDisk アプリアイコン"> MangoDisk
 </h1>
 
-<p align="center"><b>macOS</b>・<b>Windows</b>・<b>Linux</b> 向けのディスククリーンアップ・ストレージ分析・プライバシー保護ツール</p>
+<p align="center"><b>macOS</b>・<b>Windows</b>・<b>Linux</b> 向けのディスククリーンアップ・ストレージ分析ツール</p>
 
 <p align="center">
 <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · 日本語 · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a>
 </p>
-
-アプリの表示言語は、英語、簡体字中国語、繁体字中国語、日本語、韓国語、トルコ語、ブラジルポルトガル語から選べます。
 
 <p align="center">
 <a href="https://github.com/harry0703/MangoDisk/releases/latest"><img alt="最新リリース" src="https://img.shields.io/github/v/release/harry0703/MangoDisk?display_name=tag&sort=semver"></a>
@@ -22,9 +20,9 @@
 <p align="center">
   <a href="https://mangodisk.app/ja">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/readme/ja-dark.jpg">
-      <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/readme/ja-light.jpg">
-      <img src="https://assets.mangodisk.app/images/readme/ja-light.jpg" width="1200" alt="MangoDisk のディスククリーンアップ、容量分析、プライバシー保護、システム最適化">
+      <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-00-overview.jpg?ver=2.1.1">
+      <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-00-overview.jpg?ver=2.1.1">
+      <img src="https://assets.mangodisk.app/images/screenshots/ja/light-00-overview.jpg?ver=2.1.1" width="1200" alt="MangoDisk の概要画面">
     </picture>
   </a>
 </p>
@@ -35,187 +33,244 @@
 
 ### 1. ディープクリーン
 
-システム、アプリ、開発ツール、ローカルプロジェクトに散らばるクリーンアップ対象を一度に見つけます。場所ごとに探す手間を省き、解放できる容量をカテゴリ別にまとめて確認できます。
+普段使うアプリや開発ツール、AI ツールが残すキャッシュ、ビルド成果物、ローカルの AI モデルをまとめて探せます。隠しフォルダーを一つずつ確認する手間が省けます。
 
-- **システムとユーザーのキャッシュ**：システムの一時ファイルや診断データ、再作成可能なキャッシュを整理し、空き容量を増やします。
-- **アプリキャッシュ**：アプリのキャッシュ、ログ、更新パッケージ、一時データが蓄積してストレージを圧迫するのを防ぎます。
-- **ブラウザデータ**：Chrome、Edge、Firefox、Brave、Arc、Opera などのキャッシュや一時的なウェブデータが使用している容量を取り戻します。
-- **開発ツールと Xcode**：パッケージマネージャー、IDE、コンパイルキャッシュ、Xcode の開発データが占める大きな容量をすばやく解放します。
-- **コンテナキャッシュ**：Docker などの未使用のビルドキャッシュや再作成可能なデータから空き容量を取り戻します。
-- **プロジェクトのビルド成果物**：Node.js、Rust、Gradle、Swift、Python、.NET、Godot、CMake などのプロジェクトにある再作成可能な依存関係、キャッシュ、ビルドディレクトリから空き容量を取り戻します。
-- **AI モデルとキャッシュ**：容量の大きいローカル AI モデル、ダウンロードキャッシュ、一時転送ファイルをすばやく見つけます。
-- **アプリ容量の最適化**：普段の利用に影響を与えずに対応アプリを小さくし、ディスクの空き容量を増やします。
+- **システムとユーザーのキャッシュ**：システムの一時ファイル、診断データ、再生成できるキャッシュを削除します。
+- **アプリのキャッシュ**：アプリが残したキャッシュ、ログ、更新パッケージ、一時ファイルを整理します。
+- **ブラウザーのデータ**：Chrome、Edge、Firefox、Brave、Arc、Opera などのキャッシュや一時データを削除します。
+- **開発ツールと Xcode**：パッケージマネージャー、IDE、コンパイラーのキャッシュや Xcode の開発データを整理します。
+- **コンテナーのキャッシュ**：Docker などで使われていないビルドキャッシュや再生成できるデータを削除します。
+- **プロジェクトのビルド成果物**：Node.js、Rust、Gradle、Swift、Python、.NET、Godot、CMake などのプロジェクトで再生成できる依存関係、キャッシュ、ビルドディレクトリを整理します。
+- **AI ツール**：ChatGPT、Codex、Claude などが残したキャッシュ、古いログ、ダウンロード時の一時ファイルを削除します。
+- **AI モデル**：Ollama、LM Studio、Hugging Face、ComfyUI などのローカルモデルが使う容量を確認し、不要なモデルを手動で選んで削除できます。再び使う場合はダウンロードし直してください。
+- **アプリの最適化**：対応アプリを引き続き使える状態のまま、アプリのサイズを小さくします。
 
-スマート選択なら、安全性に配慮した候補をすばやく選べます。項目ごとの確認や事前の空き容量見積もりもできるため、納得したうえで安心して整理できます。
+おすすめの項目をまとめて選ぶことも、一つずつ確認することもできます。どのくらい空き容量が増えるかは実行前に確認できます。
 
 ### 2. 大容量ファイル
 
-容量を多く使う大きなファイルをすばやく見つけ、古いインストーラー、動画、アーカイブなどから空き容量を取り戻せます。フォルダーを一つずつ探す必要はありません。
+古いインストーラー、動画、アーカイブなど、容量を多く使うファイルをすばやく見つけられます。
 
 ### 3. 重複ファイル
 
-重複したコピーが占める容量を取り戻しながら、同じ名前でも内容が異なるファイルの誤判定を防ぎます。スマート選択では各グループに少なくとも 1 ファイルを残すため、安心して整理できます。
+ファイル名に関係なく、内容が完全に一致するファイルを探します。自動選択では、グループごとに少なくとも 1 つを残します。
 
 ### 4. ディスク容量分析
 
-ディスク容量が何に使われているかをひと目で把握できます。ツリーマップとリストをたどって容量の大きいフォルダーやファイルを見つけ、むやみな削除を避けられます。
+#### 容量の分布
+
+ストレージの使い道を**ツリーマップ**や**サンバーストチャート**で確認できます。表示する階層の深さを変えたり、ファイル一覧からたどったりして、容量を多く使うフォルダーやファイルを見つけられます。
+
+#### 容量の変化
+
+空き容量が急に減ったときは、スキャン履歴を有効にし、同じディスクやフォルダーの 2 回分の結果を比べてみてください。容量が増減したファイルやフォルダーを確認できます。クリーンアップ後に再スキャンすれば、どこで空き容量が増えたかもわかります。
 
 > **プライバシーとセキュリティ**
 
 ### 5. プライバシークリーンアップ
 
-閲覧履歴、検索履歴、Cookie、最近使った項目、クリップボードの内容がパソコンに残り続けるのを防ぎます。利用傾向やアクセス履歴、ログイン状態を他人に見られるリスクを抑え、日々のプライバシーを手軽に管理できます。
+閲覧・検索履歴、Cookie、最近使った項目、クリップボードの内容を削除し、ブラウザーやアプリ、システムに残る利用の痕跡を減らします。
 
 > **システムツール**
 
 ### 6. アプリのアンインストールとクリーンアップ
 
-アプリ本体と関連するキャッシュ、設定、残存ファイルをまとめて削除し、アンインストール後も残る不要なデータから空き容量を取り戻します。個人ファイルの可能性があるデータは慎重に扱い、誤削除のリスクを抑えます。
+アプリと一緒に、関連するキャッシュや設定、残ったファイルも整理できます。個人ファイルを含む可能性がある場所は、誤って削除しないよう慎重に扱います。
 
 ### 7. スタートアップ項目の管理
 
-不要な起動待ちとバックグラウンド負荷を減らし、パソコンの起動を速くして、動作を軽快にします。必要になったときはいつでも再度有効にできます。
+不要な自動起動を無効にして、起動時の待ち時間やバックグラウンドの負荷を減らします。必要になったら再度有効にできます。
 
 ### 8. システム最適化
 
-動作を重くしたり日常の利用を妨げたりする不要な設定を見直します。パフォーマンス、プライバシー、使い方のバランスを整え、より軽快で快適に使える環境にします。
+動作の軽さ、プライバシー、普段の使い方に合わせて、システム設定を見直せます。
 
 ### 9. システムメンテナンス
 
-検索でファイルが見つからない、アイコンが正しく表示されない、音が出ない、ネットワークにつながらないといったよくある問題をすばやく解消します。手作業で原因を探したり複雑なコマンドを使ったりする手間を省き、いつもの状態に戻せます。
+検索が動かない、アイコンが正しく表示されない、音が出ない、ネットワークにつながらないといった問題に対処できます。コマンドの入力や手作業での切り分けは不要です。
+
+### 10. 右クリックメニュー（Windows）
+
+メニューの場所やアプリ別に項目を確認し、対応する項目を無効化、復元、削除できます。ファイルの種類ごとの調整にも対応しています。
+
+パスのコピーやターミナルを開く操作、システムツールへのショートカットも追加できます。
 
 > **操作履歴**
 
-### 10. 操作履歴
+### 11. 操作履歴
 
-クリーンアップやシステム設定の変更をあとから確認できます。増えた空き容量、完了した操作、対応が必要な問題をひと目で把握できます。
+クリーンアップや設定変更の履歴から、確保できた空き容量、完了した操作、対処が必要な問題を確認できます。
 
 ## リソースの使用状況とメモリ管理
 
-> バージョン 1.1.1 から利用できます
+CPU、GPU、メモリ、ネットワーク、ディスクの使用状況をリアルタイムで確認できます。対応機器では温度、消費電力、バッテリーの状態、ディスクの健全性も確認できます。
 
-CPU やメモリの使用状況、通信速度、ディスクの動作状況をいつでも確認できます。メモリを多く使っているアプリをすぐに把握でき、空きが少ないときはワンクリックでメモリを解放できます。
+負荷の高いアプリを見つけて終了したり、手動または自動でメモリを解放したりできます。
 
-メニューバーやタスクバー、システムトレイに表示できるので、メインウィンドウを開かずにパソコンの状態がひと目でわかります。
+メインウィンドウを開かなくても、メニューバー、タスクバー、システムトレイ、デスクトップのフローティングウィンドウから使用状況を確認できます。表示項目や外観はカスタマイズできます。
 
 ## AI 解説
 
-> バージョン 1.1.0 から利用できます
-
-項目の用途や、操作すると何が変わるのかがわからないときに役立つ機能です。項目の説明と現在のスキャン結果をもとに、AI が用途や注意点をわかりやすく解説します。あちこち調べる手間を省き、操作が必要かどうかの判断に役立ちます。
-
-ディープクリーンの内蔵ルール、プライバシークリーンアップ、スタートアップ項目の管理、システム最適化、システムメンテナンスに対応し、各項目から解説を確認できます。
-
-公式版では毎日一定回数まで無料で利用でき、お使いの AI サービスにも接続できます。解説はあくまで参考情報であり、実際に操作するかどうかは自分で決められます。
+項目の用途や操作による影響が気になるときは、項目の横から AI 解説を開けます。項目の説明とスキャン結果をもとに、用途や注意点をわかりやすく説明します。ディープクリーンの組み込みルール、プライバシークリーンアップ、スタートアップ項目の管理、システム最適化、システムメンテナンスで利用できます。
 
 ## 安全性とルール
 
 > [!IMPORTANT]
-> **MangoDisk は、空き容量の確保よりもデータの安全性を優先します。**
-> クリーンアップルールとシステム最適化項目は、安全な範囲を明確にし、実際のシステムで検証したものだけを製品版に採用しています。
+> **MangoDisk はデータの安全性を優先します。**
+> 安全に実行できる条件を明確にし、実際のシステムで検証したクリーンアップルールとシステム最適化項目を正式版に採用します。
 
-MangoDisk はデフォルトで読み取り専用のスキャンを行います。クリーンアップ、削除、アンインストール、システム設定の変更前に内容を表示し、ユーザーの確認を求めます。操作結果は履歴に保存されます。
+スキャンは標準で読み取り専用です。クリーンアップ、削除、アンインストール、システム設定の変更は、内容を確認してから実行します。結果は操作履歴に保存されます。
 
-システム最適化では、内蔵の検証済み設定だけを使用します。任意のレジストリパス、ターミナルコマンド、スクリプトを実行することはありません。変更後は設定を再度読み取り、影響の大きい項目や管理者権限、再起動が必要な項目を事前にお知らせします。
+システム最適化で変更できるのは、検証済みの組み込み設定に限られます。変更後は設定を読み直して結果を確認し、リスクの高い項目や管理者権限・再起動が必要な項目は実行前にお知らせします。
 
-クリーンアップルールは MangoDisk が独自に管理しています。サードパーティ製プロジェクトは調査の手がかりとしてのみ参照し、信頼できる情報源、安全な範囲、実際のシステムでの動作を確認してから採用します。安全性を明確に確認できない内容はルールに含めません。
+クリーンアップルールは MangoDisk が独自に管理しています。他のプロジェクトは調査の手がかりとし、新しいルールは信頼できる情報源と安全に実行できる条件を確認したうえで、実際のシステムで検証します。
 
-ルールライブラリと変更履歴はすべて公開されています：[MangoDisk のクリーンアップルールを見る](https://github.com/harry0703/MangoDisk/tree/main/src-tauri/crates/mangodisk-core/rules)。
+ルールと変更履歴はすべて公開しています。[MangoDisk のクリーンアップルールを見る](https://github.com/harry0703/MangoDisk/tree/main/src-tauri/crates/mangodisk-core/rules)
 
 ## スクリーンショット
 
 <p align="center">
 <strong>ディープクリーン</strong><br>
-<sub>システム、アプリ、開発ツール、プロジェクトのクリーンアップ対象をまとめて見つけ、空き容量を増やします</sub>
+<sub>たまったキャッシュやビルド成果物、不要な AI モデルを整理</sub>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-01-deep-cleanup.jpg">
-    <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-01-deep-cleanup.jpg">
-    <img src="https://assets.mangodisk.app/images/screenshots/ja/light-01-deep-cleanup.jpg" width="1200" alt="MangoDisk ディープクリーン画面">
+    <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-01-deep-cleanup.jpg?ver=2.1.1">
+    <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-01-deep-cleanup.jpg?ver=2.1.1">
+    <img src="https://assets.mangodisk.app/images/screenshots/ja/light-01-deep-cleanup.jpg?ver=2.1.1" width="1200" alt="MangoDisk ディープクリーン画面">
   </picture>
+</p>
+
+<p align="center">
+  <strong>容量の分布</strong><br>
+  <sub>容量の内訳を見ながら、大きなファイルやフォルダーを探す</sub>
+</p>
+
+<p align="center">
+  <a href="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-05-disk-space-analysis.jpg?ver=2.1.1">
+      <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis.jpg?ver=2.1.1">
+      <img src="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis.jpg?ver=2.1.1" width="1200" alt="MangoDisk ディスク容量分析画面">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <strong>容量の変化</strong><br>
+  <sub>2 回のスキャン結果を比べて、容量の増減を確認</sub>
+</p>
+
+<p align="center">
+  <a href="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis-space-changes.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-05-disk-space-analysis-space-changes.jpg?ver=2.1.1">
+      <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis-space-changes.jpg?ver=2.1.1">
+      <img src="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis-space-changes.jpg?ver=2.1.1" width="1200" alt="MangoDisk の容量の変化画面に表示されたスキャン結果の比較">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <strong>システムモニター</strong><br>
+  <sub>CPU、メモリ、ネットワーク、ディスクの使用状況をひと目で確認</sub>
+</p>
+
+<p align="center">
+  <a href="https://assets.mangodisk.app/images/screenshots/ja/light-system-monitoring-memory.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-system-monitoring-memory.jpg?ver=2.1.1">
+      <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-system-monitoring-memory.jpg?ver=2.1.1">
+      <img src="https://assets.mangodisk.app/images/screenshots/ja/light-system-monitoring-memory.jpg?ver=2.1.1" width="720" alt="MangoDisk のシステムモニターとメモリ管理画面">
+    </picture>
+  </a>
 </p>
 
 <table>
   <tr>
     <td width="50%" align="center">
 <strong>大容量ファイル</strong><br>
-<sub>フォルダーを一つずつたどらずに、容量を多く使うファイルを見つけます</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-02-large-file-cleanup.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-02-large-file-cleanup.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-02-large-file-cleanup.jpg" width="100%" alt="MangoDisk 大容量ファイル画面">
-      </picture>
+<sub>容量を多く使うファイルをすばやく発見</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-02-large-file-cleanup.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-02-large-file-cleanup.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-02-large-file-cleanup.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-02-large-file-cleanup.jpg?ver=2.1.1" width="100%" alt="MangoDisk 大容量ファイル画面">
+        </picture>
+      </a>
     </td>
     <td width="50%" align="center">
 <strong>重複ファイル</strong><br>
-<sub>完全に同じファイルを安全に整理し、各グループに少なくとも 1 ファイルを残します</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-03-duplicate-cleanup.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-03-duplicate-cleanup.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-03-duplicate-cleanup.jpg" width="100%" alt="MangoDisk 重複ファイル画面">
-      </picture>
+<sub>内容が同じファイルを整理し、各グループに少なくとも 1 つを残す</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-03-duplicate-cleanup.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-03-duplicate-cleanup.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-03-duplicate-cleanup.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-03-duplicate-cleanup.jpg?ver=2.1.1" width="100%" alt="MangoDisk 重複ファイル画面">
+        </picture>
+      </a>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-<strong>ディスク容量分析</strong><br>
-<sub>容量の使い道をひと目で把握し、サイズの大きいデータをすばやく見つけます</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-05-disk-space-analysis.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-05-disk-space-analysis.jpg" width="100%" alt="MangoDisk ディスク容量分析画面">
-      </picture>
-    </td>
     <td width="50%" align="center">
 <strong>スタートアップ項目の管理</strong><br>
-<sub>不要な自動起動を減らし、サインインを速くしてバックグラウンドの負荷を抑えます</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-06-startup-items.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-06-startup-items.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-06-startup-items.jpg" width="100%" alt="MangoDisk スタートアップ項目管理画面">
-      </picture>
+<sub>不要な自動起動を無効化</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-06-startup-items.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-06-startup-items.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-06-startup-items.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-06-startup-items.jpg?ver=2.1.1" width="100%" alt="MangoDisk スタートアップ項目管理画面">
+        </picture>
+      </a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
 <strong>アプリのアンインストールとクリーンアップ</strong><br>
-<sub>アプリと関連する残存ファイルをまとめて削除し、空き容量を増やします</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-04-app-uninstaller.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-04-app-uninstaller.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-04-app-uninstaller.jpg" width="100%" alt="MangoDisk アプリアンインストーラー画面">
-      </picture>
-    </td>
-    <td width="50%" align="center">
-<strong>システム最適化</strong><br>
-<sub>パフォーマンス、プライバシー、使いやすさをワンクリックで整えます</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-07-system-optimization.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-07-system-optimization.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-07-system-optimization.jpg" width="100%" alt="MangoDisk システム最適化画面">
-      </picture>
+<sub>アプリと一緒に、関連する残存ファイルも整理</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-04-app-uninstaller.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-04-app-uninstaller.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-04-app-uninstaller.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-04-app-uninstaller.jpg?ver=2.1.1" width="100%" alt="MangoDisk アプリアンインストーラー画面">
+        </picture>
+      </a>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-<strong>システムメンテナンス</strong><br>
-<sub>よくあるシステムの問題をすばやく解消し、いつもの状態に戻します</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-08-system-maintenance.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-08-system-maintenance.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-08-system-maintenance.jpg" width="100%" alt="MangoDisk システムメンテナンス画面">
-      </picture>
+<strong>システム最適化</strong><br>
+<sub>パフォーマンスやプライバシー、普段の使い方に合わせて設定を調整</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-07-system-optimization.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-07-system-optimization.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-07-system-optimization.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-07-system-optimization.jpg?ver=2.1.1" width="100%" alt="MangoDisk システム最適化画面">
+        </picture>
+      </a>
     </td>
     <td width="50%" align="center">
+<strong>システムメンテナンス</strong><br>
+<sub>よくあるシステムの不具合を解消</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-08-system-maintenance.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-08-system-maintenance.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-08-system-maintenance.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-08-system-maintenance.jpg?ver=2.1.1" width="100%" alt="MangoDisk システムメンテナンス画面">
+        </picture>
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
 <strong>プライバシークリーンアップ</strong><br>
-<sub>不要な利用履歴を減らし、日々のプライバシーを守ります</sub><br><br>
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-09-privacy-cleanup.jpg">
-        <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-09-privacy-cleanup.jpg">
-        <img src="https://assets.mangodisk.app/images/screenshots/ja/light-09-privacy-cleanup.jpg" width="100%" alt="MangoDisk プライバシークリーンアップ画面">
-      </picture>
+<sub>ブラウザーやアプリ、システムに残った利用の痕跡を削除</sub><br><br>
+      <a href="https://assets.mangodisk.app/images/screenshots/ja/light-09-privacy-cleanup.jpg?ver=2.1.1" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://assets.mangodisk.app/images/screenshots/ja/dark-09-privacy-cleanup.jpg?ver=2.1.1">
+          <source media="(prefers-color-scheme: light)" srcset="https://assets.mangodisk.app/images/screenshots/ja/light-09-privacy-cleanup.jpg?ver=2.1.1">
+          <img src="https://assets.mangodisk.app/images/screenshots/ja/light-09-privacy-cleanup.jpg?ver=2.1.1" width="100%" alt="MangoDisk プライバシークリーンアップ画面">
+        </picture>
+      </a>
     </td>
   </tr>
 </table>
@@ -224,9 +279,9 @@ MangoDisk はデフォルトで読み取り専用のスキャンを行います�
 
 > [!CAUTION]
 >
-> 1. クリーンアップ、完全削除、アンインストールは元に戻せない場合があります。実行前に内容を確認し、重要なデータは必ずバックアップしてください。
-> 2. システムメンテナンスの実行や、スタートアップ項目・システム設定の変更前に、対象項目の用途と影響を確認してください。
-> 3. システム最適化の一部は、セキュリティ、プライバシー、バッテリー駆動時間、システムアップデートの動作に影響する場合があります。
+> 1. クリーンアップ、完全削除、アンインストールは元に戻せない場合があります。実行前に選択内容を確認し、大切なデータをバックアップしてください。
+> 2. システムメンテナンスを実行したり、スタートアップ項目やシステム設定を変更したりする前に、項目の用途と影響を確認してください。
+> 3. システム最適化の項目によっては、セキュリティ、プライバシー、バッテリー駆動時間、システムの更新に影響することがあります。
 
 ## デスクトップ版
 
@@ -268,6 +323,12 @@ winget install --id MangoDisk.MangoDisk --exact --source winget
 
 `.deb` パッケージと AppImage を提供しています。ほかの Linux ディストリビューションでの動作は、システムライブラリやデスクトップ環境によって異なります。
 
+**Homebrew でインストール：** 新しいバージョンの Homebrew とデスクトップ環境が必要です。
+
+```sh
+brew install --cask harry0703/tap/mangodisk
+```
+
 **ターミナルからインストール（Debian/Ubuntu）：** アーキテクチャを自動判別し、対応する最新版の `.deb` パッケージをインストールします。
 
 ```sh
@@ -281,7 +342,7 @@ curl -fsSL https://get.mangodisk.app/linux | bash
 
 ## コマンドライン版（CLI）
 
-ターミナルでの操作やスクリプトへの組み込みに利用できます。デスクトップ版と同じ、安全性を重視したクリーンアップエンジンを使用しています。
+ターミナルやスクリプトから利用できます。クリーンアップの処理はデスクトップ版と共通です。
 
 ### macOS
 
@@ -333,7 +394,7 @@ mangodisk clean --apply --selection all --dry-run
 mangodisk clean --format json --no-progress
 ```
 
-`mangodisk clean` は既定でスキャンのみを行い、ファイルを変更しません。非対話環境で実際にクリーンアップする場合は、明示的な確認として `--yes` も指定する必要があります。利用できるすべてのオプションは次のコマンドで確認できます。
+`mangodisk clean` は標準で読み取り専用のスキャンを行います。非対話環境でクリーンアップを実行するには、確認のために `--yes` を指定してください。オプション一覧は次のコマンドで確認できます。
 
 ```sh
 mangodisk clean --help
@@ -377,15 +438,19 @@ pnpm tauri:build
 pnpm cli:build
 ```
 
-ローカルビルドには、MangoDisk の公式リリースで提供される署名、公証、アップデート用メタデータは含まれません。開発と検証にのみ使用してください。
+ローカルビルドは開発・検証用です。署名、公証、アップデート用メタデータは公式リリース時に提供されます。
+
+## MangoDisk を支援する
+
+MangoDisk は無料で使える、広告のないオープンソースソフトウェアです。基本機能は GPL-3.0 に基づき、個人利用・商用利用ともに無料です。開発を応援したい方や公式クラウド AI を使いたい方は、[サポーターのご案内](https://mangodisk.app/ja/supporter)をご覧ください。
 
 ## 貢献
 
-不具合報告、クリーンアップルール、修正、新機能の提案を歓迎します。作業を始める前に [`CONTRIBUTING.md`](CONTRIBUTING.md) と [`AGENTS.md`](AGENTS.md) をお読みください。
+不具合の報告や、クリーンアップルールの追加、不具合の修正、新機能の実装を歓迎します。作業を始める前に [`CONTRIBUTING.md`](CONTRIBUTING.md) と [`AGENTS.md`](AGENTS.md) をお読みください。
 
-通常のクリーンアップ対象は、ビルド時に検証される宣言的な TOML ルールとして追加してください。ルールスキーマ、セーフティ制約、検証手順については [`src-tauri/crates/mangodisk-core/rules/README.md`](src-tauri/crates/mangodisk-core/rules/README.md) を参照してください。
+通常のクリーンアップ対象は、ビルド時に検証される宣言的な TOML ルールとして追加してください。ルールスキーマ、安全上の制約、検証手順については [`src-tauri/crates/mangodisk-core/rules/README.md`](src-tauri/crates/mangodisk-core/rules/README.md) を参照してください。
 
-変更を提出する前に、少なくとも次を実行してください:
+変更を提出する前に、少なくとも次のコマンドを実行してください。
 
 ```sh
 pnpm check

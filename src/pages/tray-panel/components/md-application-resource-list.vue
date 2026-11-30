@@ -4,11 +4,20 @@ import { defaultRangeExtractor, observeElementRect, useVirtualizer, type Range }
 import { useI18n } from 'vue-i18n';
 import MdApplicationResourceRow from './md-application-resource-row.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
-import { ICON_NAMES } from '@/lib/models/ui';
+import MdTooltip from '@/components/custom/md-tooltip.vue';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 import { useTrayPanelStore } from '@/stores/tray-panel-store';
-import { resourceValue, sortResourceRows, updateResourceRows } from '@/lib/utils/application-resource-list';
-import type { ResourceListRow, ResourceSort } from '@/lib/models/application-resource-list';
-import type { ProcessMemorySummary, ProcessCpuSummary, MetricStatus } from '@/lib/models/system-resources';
+import {
+  resourceValue,
+  sortResourceRows,
+  updateResourceRows,
+} from '@/lib/utils/system-resources/application-resource-list';
+import type { ResourceListRow, ResourceSort } from '@/lib/models/system-resources/application-resource-list';
+import type {
+  ProcessMemorySummary,
+  ProcessCpuSummary,
+  MetricStatus,
+} from '@/lib/models/system-resources/system-resources';
 
 const props = withDefaults(
   defineProps<{
@@ -25,23 +34,36 @@ void store.loadSort();
 const sort = computed(() => store.sortPreferences[props.metric]);
 const expandedId = ref<string | null>(null);
 const focusedId = ref<string | null>(null);
+const pendingApplications = new Set<string>();
 const viewport = ref<HTMLElement | null>(null);
 const rows = shallowRef<ResourceListRow[]>([]);
 const hasHistory = computed(() => props.summary !== null);
+const sampleStatus = computed(() => t(`systemStatus.${props.status}`));
 const largestValue = computed(() =>
   Math.max(0, ...rows.value.filter(r => r.available).map(r => resourceValue(r.application)))
 );
 
 function update(forceSort = false) {
+  const applications = props.summary?.applications ?? [];
+  const present = new Set(applications.map(application => application.id));
+  const discardMissing = props.metric === 'memory' && props.status === 'ready' && props.summary !== null;
+  const retain = (id: string) => !discardMissing || present.has(id) || pendingApplications.has(id);
+  // Ranking stability must not keep an exited memory application indefinitely.
+  // A failed sample is not evidence of exit, and accepted operations must settle first.
+  if (expandedId.value && !retain(expandedId.value)) expandedId.value = null;
+  if (focusedId.value && !retain(focusedId.value)) focusedId.value = null;
   const locked = expandedId.value !== null;
-  const next = updateResourceRows(rows.value, props.summary?.applications ?? [], locked);
+  const next = updateResourceRows(rows.value, applications, locked).filter(row => retain(row.application.id));
   rows.value = locked && !forceSort ? next : sortResourceRows(next, sort.value, locale.value);
 }
-watch(
-  () => props.summary,
-  () => update(),
-  { immediate: true }
-);
+function operationPending(id: string, pending: boolean) {
+  if (pending) pendingApplications.add(id);
+  else {
+    pendingApplications.delete(id);
+    update();
+  }
+}
+watch([() => props.summary, () => props.status], () => update(), { immediate: true });
 watch([sort, locale], () => update());
 watch(
   () => props.active,
@@ -120,45 +142,52 @@ function measure(element: Element | ComponentPublicInstance | null) {
 <template>
   <section class="application-resources" :aria-label="t('monitoring.applicationName')">
     <div class="sort-columns" role="group" :aria-label="t('monitoring.applicationName')">
-      <button
-        v-for="column in ['name', 'usage'] as const"
-        :key="column"
-        :aria-label="
-          t('monitoring.sortBy', {
-            column: t(
+      <div v-for="column in ['name', 'usage'] as const" :key="column" class="sort-column">
+        <button
+          :aria-label="
+            t('monitoring.sortBy', {
+              column: t(
+                column === 'name'
+                  ? 'monitoring.applicationName'
+                  : metric === 'cpu'
+                    ? 'systemStatus.cpu'
+                    : 'systemStatus.memory'
+              ),
+              direction: t(
+                sort.column === column && sort.direction === 'ascending'
+                  ? 'monitoring.sortDescending'
+                  : column === 'name' || sort.column === column
+                    ? 'monitoring.sortAscending'
+                    : 'monitoring.sortDescending'
+              ),
+            })
+          "
+          :aria-pressed="sort.column === column"
+          @click="chooseSort(column)"
+        >
+          {{
+            t(
               column === 'name'
                 ? 'monitoring.applicationName'
                 : metric === 'cpu'
                   ? 'systemStatus.cpu'
                   : 'systemStatus.memory'
-            ),
-            direction: t(
-              sort.column === column && sort.direction === 'ascending'
-                ? 'monitoring.sortDescending'
-                : column === 'name' || sort.column === column
-                  ? 'monitoring.sortAscending'
-                  : 'monitoring.sortDescending'
-            ),
-          })
-        "
-        :aria-pressed="sort.column === column"
-        @click="chooseSort(column)"
-      >
-        {{
-          t(
-            column === 'name'
-              ? 'monitoring.applicationName'
-              : metric === 'cpu'
-                ? 'systemStatus.cpu'
-                : 'systemStatus.memory'
-          )
-        }}
-        <MdIcon
-          :class="{ 'inactive-arrow': sort.column !== column }"
-          :name="sort.direction === 'ascending' ? ICON_NAMES.chevronUp : ICON_NAMES.chevronDown"
-          :size="12"
-        />
-      </button>
+            )
+          }}
+          <MdIcon
+            :class="{ 'inactive-arrow': sort.column !== column }"
+            :name="sort.direction === 'ascending' ? ICON_NAMES.chevronUp : ICON_NAMES.chevronDown"
+            :size="12"
+          />
+        </button>
+        <MdTooltip
+          v-if="column === 'name' && hasHistory && ['failed', 'disconnected', 'unsupported'].includes(status)"
+          :active="active"
+          :text="sampleStatus"
+        >
+          <span class="reading-error" tabindex="0" role="status" :aria-label="sampleStatus">{{ sampleStatus }}</span>
+        </MdTooltip>
+      </div>
     </div>
     <p v-if="status !== 'ready' && !hasHistory" class="list-empty" role="status">
       {{ t(status === 'loading' ? 'monitoring.loadingApplications' : `systemStatus.${status}`) }}
@@ -190,13 +219,10 @@ function measure(element: Element | ComponentPublicInstance | null) {
           @focusin="focusedId = row.application.id"
           @focusout="focusedId = null"
           @toggle="toggle(row.application.id)"
+          @operation-pending="pending => operationPending(row.application.id, pending)"
         />
       </ol>
     </div>
-    <p v-if="hasHistory && status !== 'ready'" class="coverage-note" role="status">
-      {{ t('monitoring.previousSample') }} ·
-      {{ t(status === 'loading' || status === 'stale' ? 'monitoring.updatingApplications' : `systemStatus.${status}`) }}
-    </p>
   </section>
 </template>
 
@@ -214,6 +240,12 @@ function measure(element: Element | ComponentPublicInstance | null) {
   justify-content: space-between;
   flex: none;
   margin: 0 12px 4px 0;
+}
+.sort-column {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 .sort-columns button {
   @apply text-muted-foreground;
@@ -257,12 +289,20 @@ button:focus-visible,
   padding: 20px 0;
   text-align: center;
   font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 0;
 }
-.coverage-note {
-  font-size: 10px;
-  line-height: 1.5;
-  opacity: 0.7;
-  margin: 6px 12px 0 0;
+.reading-error {
+  @apply rounded bg-muted text-muted-foreground;
+  font-size: 9px;
+  padding: 0 4px;
   flex: none;
+  cursor: help;
+}
+.reading-error:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 </style>

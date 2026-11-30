@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
 import { useI18n } from 'vue-i18n';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
@@ -15,30 +16,33 @@ import type {
   ApplicationLeftoverCandidate,
   ApplicationLeftoverResult,
   ApplicationLeftoverScanResult,
-} from '@/lib/models/application';
-import type { ApplicationCloseBatchResult, ApplicationCloseMode } from '@/lib/models/application-close';
+} from '@/lib/models/applications/application';
+import type { ApplicationCloseBatchResult, ApplicationCloseMode } from '@/lib/models/applications/application-close';
 import {
   CLEANUP_OPERATION_IDS,
   CLEANUP_SCAN_SCOPE_MODES,
   STANDARD_CLEANUP_SCAN_SCOPE,
   type CleanupScanScope,
   type CleanupSourceSelection,
-} from '@/lib/models/cleanup';
-import type { DiskInfo } from '@/lib/models/disk';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { MACOS_PRIVACY_DESTINATION_IDS } from '@/lib/models/macos-permissions';
-import type { CleanupOperationId, PresentedCleanupResult, PresentedCleanupScanResult } from '@/lib/models/cleanup';
-import type { TraversalProgress } from '@/lib/models/progress';
-import * as CleanupRuleSelectionUtils from '@/lib/utils/cleanup-rule-selection';
-import type { CleanupSelectionMode } from '@/lib/utils/cleanup-rule-selection';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { DiskService } from '@/lib/services/disk-service';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { LoggerService } from '@/lib/services/logger-service';
-import { MacOsPermissionService } from '@/lib/services/macos-permission-service';
-import * as FormatUtils from '@/lib/utils/format';
-import * as PathUtils from '@/lib/utils/path';
+} from '@/lib/models/cleanup/cleanup';
+import type { VolumeInfo } from '@/lib/models/storage/volume';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { MACOS_PRIVACY_DESTINATION_IDS } from '@/lib/models/settings/macos-permissions';
+import type {
+  CleanupOperationId,
+  PresentedCleanupResult,
+  PresentedCleanupScanResult,
+} from '@/lib/models/cleanup/cleanup';
+import type { TraversalProgress } from '@/lib/models/presentation/progress';
+import * as CleanupRuleSelectionUtils from '@/lib/utils/cleanup/cleanup-rule-selection';
+import type { CleanupSelectionMode } from '@/lib/utils/cleanup/cleanup-rule-selection';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { VolumeService } from '@/lib/services/storage/volume-service';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
+import { MacOsPermissionService } from '@/lib/services/settings/macos-permission-service';
+import * as PathUtils from '@/lib/utils/filesystem/path';
 import { useCustomCleanupStore } from '@/stores/custom-cleanup-store';
 import { useCleanupStore } from '@/stores/cleanup-store';
 import { useAppStore } from '@/stores/app-store';
@@ -80,8 +84,8 @@ void customCleanupStore.initialize();
 
 const props = defineProps<{
   busy: boolean;
-  disk: DiskInfo | null;
-  disks: DiskInfo[];
+  disk: VolumeInfo | null;
+  disks: VolumeInfo[];
   leftovers: ApplicationLeftoverScanResult | null;
   leftoverResult: ApplicationLeftoverResult | null;
   scanningLeftovers: boolean;
@@ -98,6 +102,8 @@ const props = defineProps<{
   closingApplications: boolean;
   closeResult: ApplicationCloseBatchResult | null;
   privilegedScanRuleId: string | null;
+  administratorRestartBusy?: boolean;
+  administratorRestartDisabled?: boolean;
 }>();
 const emit = defineEmits<{
   cancel: [];
@@ -108,6 +114,7 @@ const emit = defineEmits<{
   selectAll: [ruleIds: string[], selected: boolean];
   toggleSource: [ruleId: string, path: string];
   privilegedScan: [];
+  restartAsAdministrator: [];
   openExclusions: [];
 }>();
 
@@ -125,7 +132,7 @@ const customDialogOpen = ref(false);
 const permissionPromptOpen = ref(false);
 const permissionPromptShown = ref(false);
 const incompleteScanPromptOpen = ref(false);
-const selectableDisks = ref<DiskInfo[]>([]);
+const selectableDisks = ref<VolumeInfo[]>([]);
 const selectedLeftoverIds = ref<string[]>([]);
 const scanRules = computed(() => props.scan?.rules ?? []);
 const isMacOs = computed(() => MacOsPermissionService.isMacOs());
@@ -287,7 +294,7 @@ function startStandardScan() {
 
 async function refreshSelectableDisks() {
   try {
-    selectableDisks.value = await DiskService.listDisks();
+    selectableDisks.value = await VolumeService.listVolumes();
   } catch (error) {
     selectableDisks.value = [...props.disks];
     LoggerService.warn(LOG_DOMAINS.cleanup, LOG_EVENTS.volumeSelectionRefreshFailed, {
@@ -424,7 +431,7 @@ watch(
     <template v-if="!scanning && scan" #footer>
       <MdSelectionActionBar
         :selected-label="t('cleanup.selectedSummary')"
-        :selected-value="t('common.itemCount', { count: FormatUtils.integer(selectedItemCount) }, selectedItemCount)"
+        :selected-value="t('common.itemCount', { count: FormatService.integer(selectedItemCount) }, selectedItemCount)"
         :space-label="t('common.estimatedRelease')"
         :space-value="ByteSizeService.bytes(totalSelectedBytes)"
         :action-label="t('cleanup.clean')"
@@ -468,7 +475,7 @@ watch(
     <MdResultWorkspace v-else-if="scan">
       <template #summary>
         <MdResultSummary
-          :title="t('cleanup.summaryCount', { count: FormatUtils.integer(totalFoundItemCount) }, totalFoundItemCount)"
+          :title="t('cleanup.summaryCount', { count: FormatService.integer(totalFoundItemCount) }, totalFoundItemCount)"
           :metric-label="t('cleanup.summarySpace')"
           :metric-value="ByteSizeService.bytes(totalFoundBytes)"
         >
@@ -555,12 +562,15 @@ watch(
         :selected-rule-ids="selectedRuleIds"
         :source-selections="sourceSelections"
         :privileged-scan-rule-id="privilegedScanRuleId"
+        :administrator-restart-busy="administratorRestartBusy"
+        :administrator-restart-disabled="administratorRestartDisabled"
         @toggle-source="toggleSource"
         @toggle-leftover="toggleLeftover"
         @select-leftover-group="setLeftoverGroupSelected"
         @select-all="selectAll"
         @open="emit('open', $event)"
         @privileged-scan="emit('privilegedScan')"
+        @restart-as-administrator="emit('restartAsAdministrator')"
       />
     </MdResultWorkspace>
 
@@ -605,6 +615,7 @@ watch(
       :closing-applications="closingApplications"
       :close-result="closeResult"
       :application-icons="scan.applicationIcons"
+      :application-close-identities="scan.applicationCloseIdentities"
       @execute="execute"
       @close-applications="closeApplications"
     />

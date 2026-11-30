@@ -13,7 +13,6 @@ use mangodisk_platform::{
 };
 
 use crate::{
-    filesystem::metadata::now_ms,
     history::{
         HistoryService, OperationCategory, OperationDetails, OperationOutcome, OperationRecord,
         StartupHistoryItem, StartupHistoryItemStatus, StartupHistoryState,
@@ -174,7 +173,7 @@ impl StartupService {
             });
         }
 
-        let created_at_ms = now_ms();
+        let created_at_ms = crate::shared::clock::unix_time_ms();
         let expires_at_ms = created_at_ms.saturating_add(CHANGE_PLAN_TTL_MS);
         let plan_id = change_plan_id(
             &session.catalog.catalog_revision,
@@ -239,9 +238,9 @@ impl StartupService {
         validate_plan_id(&plan_id)?;
         let operation = OperationGuard::start(CoordinatedOperationKind::StartupChange)?;
         let started = Instant::now();
-        let started_at_ms = now_ms();
+        let started_at_ms = crate::shared::clock::unix_time_ms();
         let pending = take_change_plan(&plan_id)?;
-        if now_ms() > pending.public_plan.expires_at_ms {
+        if crate::shared::clock::unix_time_ms() > pending.public_plan.expires_at_ms {
             return Err(CoreError::invalid_input("startup change plan has expired"));
         }
 
@@ -262,14 +261,27 @@ impl StartupService {
             .collect::<BTreeSet<_>>()
             .len();
         log::info!(
-            "startup_change_execution_started operation_id={} desired_state={:?} target_count={} source_count={} direct_count={} elevated_count={}",
+            "startup_change_execution_started operation_id={} plan_id={} desired_state={:?} target_count={} source_count={} direct_count={} elevated_count={}",
             operation.id(),
+            pending.public_plan.plan_id,
             pending.public_plan.desired_state,
             requests.len(),
             source_count,
             requests.len().saturating_sub(elevated_count),
             elevated_count
         );
+        for target in &pending.targets {
+            log::info!(
+                "startup_change_item_started operation_id={} item_id={} {} source_id={} desired_state={:?} previous_state={:?} execution_path={}",
+                operation.id(),
+                target.item_id,
+                startup_change_item_identity(&target.request),
+                target.request.source_id,
+                target.request.desired_state,
+                target.request.expected_artifact.configured_state,
+                startup_change_execution_path(&target.request)
+            );
+        }
         if operation.cancelled().load(Ordering::Relaxed) {
             for target in &pending.targets {
                 log_startup_change_item_failure(
@@ -380,7 +392,12 @@ impl StartupService {
             .iter()
             .filter(|item| item.status == StartupChangeOutcomeStatus::Failed)
             .count() as u64;
-        append_change_history(&pending.public_plan, &results, started_at_ms, now_ms());
+        append_change_history(
+            &pending.public_plan,
+            &results,
+            started_at_ms,
+            crate::shared::clock::unix_time_ms(),
+        );
 
         // The native mutation is already final at this point. A readback failure must not erase
         // its verified result or invite the UI to retry a consumed plan.
@@ -458,9 +475,10 @@ fn change_item_result(
                 StartupChangeOutcomeStatus::Changed
             };
             log::info!(
-                "startup_change_item_completed operation_id={} item_id={} source_id={} source_kind={:?} scope={:?} control_capability={:?} execution_path={} desired_state={:?} previous_state={:?} configured_state={:?} outcome={:?} verified=true",
+                "startup_change_item_completed operation_id={} item_id={} {} source_id={} source_kind={:?} scope={:?} control_capability={:?} execution_path={} desired_state={:?} previous_state={:?} configured_state={:?} outcome={:?} verified=true",
                 operation_id,
                 target.item_id,
+                startup_change_item_identity(&target.request),
                 target.request.source_id,
                 target.request.expected_artifact.source_kind,
                 target.request.expected_artifact.scope,
@@ -528,10 +546,10 @@ fn log_startup_change_item_failure(
     mutation_state: &str,
 ) {
     log::warn!(
-        "startup_change_item_failed operation_id={} item_id={} provider_item_id={} service_name={:?} source_id={} source_kind={:?} scope={:?} control_capability={:?} execution_path={} desired_state={:?} expected_state={:?} failure_stage={} reason={:?} mutation_state={} diagnostic_detail={}",
+        "startup_change_item_failed operation_id={} item_id={} {} service_name={:?} source_id={} source_kind={:?} scope={:?} control_capability={:?} execution_path={} desired_state={:?} expected_state={:?} failure_stage={} reason={:?} mutation_state={} diagnostic_detail={}",
         operation_id,
         target.item_id,
-        mangodisk_platform::diagnostics::text(&target.request.provider_item_id),
+        startup_change_item_identity(&target.request),
         (target.request.source_id == "windows.services")
             .then(|| target.request.provider_item_id.strip_prefix("service:"))
             .flatten(),
@@ -547,6 +565,16 @@ fn log_startup_change_item_failure(
         mutation_state,
         diagnostic_detail.as_deref().unwrap_or("none")
     );
+}
+
+fn startup_change_item_identity(request: &PlatformStartupChangeRequest) -> String {
+    let artifact = &request.expected_artifact;
+    format!(
+        "provider_item_id={} display_name={} owner_name={}",
+        mangodisk_platform::diagnostics::text(&request.provider_item_id),
+        mangodisk_platform::diagnostics::text(&artifact.display_name),
+        mangodisk_platform::diagnostics::text(artifact.owner.name.as_deref().unwrap_or(""))
+    )
 }
 
 fn startup_change_execution_path(request: &PlatformStartupChangeRequest) -> &'static str {
@@ -732,7 +760,7 @@ fn catalog_session_from_results(
 ) -> StartupCatalogSession {
     let native_records = native_records(&platform_results);
     let aggregated = aggregation::aggregate(platform_results);
-    let scanned_at_ms = now_ms();
+    let scanned_at_ms = crate::shared::clock::unix_time_ms();
     let scan_id = format!("startup-{}-{}", scanned_at_ms, &aggregated.revision[..16]);
     let catalog = StartupCatalog {
         schema_version: STARTUP_CATALOG_SCHEMA_VERSION,
@@ -1206,6 +1234,42 @@ mod tests {
     #[test]
     fn post_change_readback_failure_is_reported_without_failing_the_change() {
         assert!(refresh_catalog_after_change(&FailingScanPlatform, 42).is_none());
+    }
+
+    #[test]
+    fn change_diagnostics_preserve_names_and_registry_identity_without_command_arguments() {
+        let mut artifact = test_artifact(
+            PlatformStartupControlCapability::ElevationRequired,
+            PlatformStartupConfiguredState::Enabled,
+        );
+        artifact.display_name = "Fixture launcher\nforged_record=true".to_owned();
+        artifact.owner.name = Some("Fixture application".to_owned());
+        artifact.target.arguments = vec!["--token=must-not-be-logged".to_owned()];
+        let request = PlatformStartupChangeRequest {
+            provider_item_id:
+                r"registry:hklm:64:software\microsoft\windows\currentversion\run:fixture launcher"
+                    .to_owned(),
+            source_id: "windows.registry.run".to_owned(),
+            expected_artifact: artifact,
+            desired_state: PlatformStartupDesiredState::Disabled,
+        };
+
+        let identity = startup_change_item_identity(&request);
+        assert!(identity.contains(
+            r"registry:hklm:64:software\\microsoft\\windows\\currentversion\\run:fixture launcher"
+        ));
+        assert!(identity.contains(r#"display_name="Fixture launcher\nforged_record=true""#));
+        assert!(identity.contains(r#"owner_name="Fixture application""#));
+        assert!(!identity.contains('\n'));
+        assert!(!identity.contains("must-not-be-logged"));
+
+        let mut unnamed_owner = request;
+        unnamed_owner.expected_artifact.owner.name = None;
+        unnamed_owner.expected_artifact.display_name = "🦀".repeat(9000);
+        let identity = startup_change_item_identity(&unnamed_owner);
+        assert!(identity.contains(r#"owner_name="""#));
+        assert!(identity.contains("…[truncated]"));
+        assert!(identity.chars().count() < 8500);
     }
 
     #[test]

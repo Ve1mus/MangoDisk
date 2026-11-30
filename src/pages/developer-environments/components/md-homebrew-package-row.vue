@@ -6,11 +6,15 @@ import MdCopyButton from '@/components/custom/md-copy-button.vue';
 import MdStatusBadge from '@/components/custom/md-status-badge.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
-import type { HomebrewPackage, HomebrewPackageKind, HomebrewRole } from '@/lib/models/developer-environments';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { homebrewRole, homebrewUninstallCommand } from '@/lib/utils/developer-environments';
-import * as FormatUtils from '@/lib/utils/format';
+import type {
+  HomebrewPackage,
+  HomebrewPackageKind,
+  HomebrewRole,
+} from '@/lib/models/applications/developer-environments';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { homebrewRole, homebrewUninstallCommand } from '@/lib/utils/applications/developer-environments';
+import { FormatService } from '@/lib/services/presentation/format-service';
 
 const props = defineProps<{
   item: HomebrewPackage;
@@ -75,7 +79,7 @@ const detailsId = computed(() => `homebrew-details-${props.item.kind}-${props.it
               ·
               {{
                 t('developerEnvironments.homebrew.dependsOnCount', {
-                  count: FormatUtils.integer(item.dependencies.length),
+                  count: FormatService.integer(item.dependencies.length),
                 })
               }}
             </template>
@@ -83,7 +87,7 @@ const detailsId = computed(() => `homebrew-details-${props.item.kind}-${props.it
               ·
               {{
                 t('developerEnvironments.homebrew.requiredByCount', {
-                  count: FormatUtils.integer(item.requiredBy.length),
+                  count: FormatService.integer(item.requiredBy.length),
                 })
               }}
             </template>
@@ -96,7 +100,7 @@ const detailsId = computed(() => `homebrew-details-${props.item.kind}-${props.it
         variant="outline"
         type="button"
         size="sm"
-        class="hover:border-destructive/50 hover:text-destructive"
+        class="hover:border-destructive/50 hover:text-destructive-text"
         :disabled="busy || blocked"
         :aria-busy="removing"
         @click="emit('uninstall')"
@@ -114,7 +118,7 @@ const detailsId = computed(() => `homebrew-details-${props.item.kind}-${props.it
               group === 'dependencies'
                 ? 'developerEnvironments.homebrew.dependsOn'
                 : 'developerEnvironments.homebrew.requiredBy',
-              { count: FormatUtils.integer(item[group].length) }
+              { count: FormatService.integer(item[group].length) }
             )
           }}
         </h3>
@@ -126,7 +130,7 @@ const detailsId = computed(() => `homebrew-details-${props.item.kind}-${props.it
             <button
               v-if="installedNames.has(name)"
               type="button"
-              class="rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              class="rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary/60 hover:text-primary-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               @click="emit('follow', name)"
             >
               {{ name }}
@@ -141,7 +145,7 @@ const detailsId = computed(() => `homebrew-details-${props.item.kind}-${props.it
         </ul>
       </section>
       <p v-if="blocked" class="m-0 text-xs text-muted-foreground sm:col-span-2">
-        {{ t('developerEnvironments.homebrew.blocked', { names: FormatUtils.list(item.requiredBy, locale) }) }}
+        {{ t('developerEnvironments.homebrew.blocked', { names: FormatService.list(item.requiredBy, locale) }) }}
       </p>
     </div>
   </li>

@@ -1,39 +1,45 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
+import type { AnalysisScanMode } from '@/lib/models/storage/analysis';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
-import { APP_UPDATE_STATUS_IDS } from '@/lib/models/app-update';
-import type { ApplicationLeftoverCandidate, ApplicationUninstallBatchSelection } from '@/lib/models/application';
-import type { ApplicationCloseMode } from '@/lib/models/application-close';
-import type { DirectoryEntryInfo } from '@/lib/models/analysis';
-import type { DuplicateFileEntry, DuplicateScanLocation } from '@/lib/models/duplicate-file';
-import type { LargeFileEntry, LargeFileScanMode } from '@/lib/models/large-file';
-import { CLEANUP_OPERATION_IDS, CLEANUP_SCAN_SCOPE_MODES, type CleanupScanScope } from '@/lib/models/cleanup';
+import { APP_UPDATE_STATUS_IDS } from '@/lib/models/updates/app-update';
+import type {
+  ApplicationLeftoverCandidate,
+  ApplicationUninstallBatchSelection,
+} from '@/lib/models/applications/application';
+import type { ApplicationCloseMode } from '@/lib/models/applications/application-close';
+import type { DirectoryEntryInfo } from '@/lib/models/storage/analysis';
+import type { DuplicateFileEntry, DuplicateScanLocation } from '@/lib/models/storage/duplicate-file';
+import type { LargeFileEntry, LargeFileScanMode } from '@/lib/models/storage/large-file';
+import { CLEANUP_OPERATION_IDS, CLEANUP_SCAN_SCOPE_MODES, type CleanupScanScope } from '@/lib/models/cleanup/cleanup';
 import {
   createSidebarLayoutState,
   isPageAvailableOnPlatform,
   PAGE_IDS,
   resizeSidebarLayout,
   toggleSidebarLayout,
-} from '@/lib/models/application-shell';
-import type { AppSettings } from '@/lib/models/settings';
-import type { PageId } from '@/lib/models/application-shell';
-import { ApplicationWindowService } from '@/lib/services/application-window-service';
-import type { ResidentDestination } from '@/lib/models/resident';
-import { ResidentService } from '@/lib/services/resident-service';
-import { BackgroundUpdateService } from '@/lib/services/background-update-service';
-import { ApplicationMenuService } from '@/lib/services/application-menu-service';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { LoggerService } from '@/lib/services/logger-service';
-import { LinkService } from '@/lib/services/link-service';
-import { OperatingSystemService } from '@/lib/services/operating-system-service';
-import * as CleanupRuleTextUtils from '@/lib/utils/cleanup-rule-text';
-import { type CleanupRuleMessageResolver } from '@/lib/utils/cleanup-rule-text';
-import * as CleanupScanScopeUtils from '@/lib/utils/cleanup-scan-scope';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import * as FormatUtils from '@/lib/utils/format';
+} from '@/lib/models/shell/application-shell';
+import type { AppSettings } from '@/lib/models/settings/settings';
+import type { PageId } from '@/lib/models/shell/application-shell';
+import { ApplicationWindowService } from '@/lib/services/shell/application-window-service';
+import type { ResidentDestination } from '@/lib/models/resident/resident';
+import { ResidentService } from '@/lib/services/resident/resident-service';
+import { BackgroundUpdateService } from '@/lib/services/updates/background-update-service';
+import { VolumeService } from '@/lib/services/storage/volume-service';
+import { ApplicationMenuService } from '@/lib/services/shell/application-menu-service';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
+import { LinkService } from '@/lib/services/shell/link-service';
+import { OperatingSystemService } from '@/lib/services/settings/operating-system-service';
+import { ExplorerIntegrationService } from '@/lib/services/settings/explorer-integration-service';
+import * as CleanupRuleTextUtils from '@/lib/utils/cleanup/cleanup-rule-text';
+import { type CleanupRuleMessageResolver } from '@/lib/utils/cleanup/cleanup-rule-text';
+import * as CleanupScanScopeUtils from '@/lib/utils/cleanup/cleanup-scan-scope';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
 import { useAnalysisStore } from '@/stores/analysis-store';
 import { useApplicationStore } from '@/stores/application-store';
 import { useAppUpdateStore } from '@/stores/app-update-store';
@@ -56,9 +62,13 @@ import CleanupPage from '@/pages/cleanup/index.vue';
 import MdSidebar from './components/md-sidebar.vue';
 import MdCleanupOperationOverlay from './components/md-cleanup-operation-overlay.vue';
 import MdGlobalErrorFeedback from './components/md-global-error-feedback.vue';
+import type { PermanentDeleteBatchResult } from '@/lib/models/filesystem/permanent-delete';
 import MdPrivacyOperationOverlay from './components/md-privacy-operation-overlay.vue';
 import MdStorageScanExclusionsEditor from './components/md-storage-scan-exclusions-editor.vue';
 import MdWindowTitlebar from './components/md-window-titlebar.vue';
+import { duplicateFileDeleteNotification } from './components/duplicate-file-delete-notification';
+
+const MdFileDeleteResultDialog = defineAsyncComponent(() => import('./components/md-file-delete-result-dialog.vue'));
 
 // Cleanup is the startup page. Secondary pages remain separate chunks, while
 // idle preloading and guarded navigation prevent their first render from
@@ -129,10 +139,20 @@ const cleanupStore = useCleanupStore();
 const systemMaintenanceStore = useSystemMaintenanceStore();
 const analysisStore = useAnalysisStore();
 const applicationStore = useApplicationStore();
+const fileDeleteResult = ref<PermanentDeleteBatchResult | null>(null);
+const fileDeleteResultOpen = ref(false);
 const cleanupOrchestrating = ref(false);
 const deepCleanupCancelling = ref(false);
 const cleanupCancellationRetried = ref(false);
 const settingsFocusRevision = ref(0);
+const displaySettingsRevision = ref(0);
+watch(
+  () => store.currentPage,
+  page => {
+    fileDeleteResultOpen.value = false;
+    if (page !== PAGE_IDS.settings) displaySettingsRevision.value = 0;
+  }
+);
 const scanExclusionsEditor = ref<InstanceType<typeof MdStorageScanExclusionsEditor> | null>(null);
 function openScanExclusions() {
   void scanExclusionsEditor.value?.open();
@@ -150,11 +170,10 @@ const systemSettingsStore = useSystemSettingsStore();
 // WebKit can leave range-based media-query utilities in their collapsed state
 // after a native window is narrowed and widened again. The explicit state also
 // keeps a user's toggle separate from the responsive window-width decision.
-const sidebarLayout = ref(createSidebarLayoutState(window.innerWidth));
+const sidebarLayout = ref(createSidebarLayoutState(window.innerWidth, store.settings.sidebarExpanded));
 const sidebarExpanded = computed(() => sidebarLayout.value.expanded);
 const UPDATE_CHECK_ERROR_TOAST_ID = 'app-update-check-error';
 const LARGE_FILE_DELETE_TOAST_ID = 'large-file-delete-result';
-const DUPLICATE_FILE_DELETE_TOAST_ID = 'duplicate-file-delete-result';
 const DEEP_CLEANUP_TOAST_ID = 'deep-cleanup-result';
 const customCleanupRuleNames = computed<Record<string, string>>(() =>
   cleanupStore.scanScope.mode === CLEANUP_SCAN_SCOPE_MODES.custom
@@ -245,6 +264,46 @@ const busyPages = computed<PageId[]>(() => [
   ...(openFileHoldersStore.busy ? [PAGE_IDS.openFileHolders] : []),
   ...(historyStore.loading ? [PAGE_IDS.history] : []),
 ]);
+
+let stopAnalysisLaunch: (() => void) | undefined;
+const pendingAnalysisDirectory = ref<string | null>(null);
+let openingAnalysisDirectory = false;
+
+async function openPendingAnalysisDirectory() {
+  if (openingAnalysisDirectory || busyPages.value.length || !pendingAnalysisDirectory.value) return;
+  openingAnalysisDirectory = true;
+  const path = pendingAnalysisDirectory.value;
+  pendingAnalysisDirectory.value = null;
+  try {
+    if (await navigate(PAGE_IDS.analysis)) await analyze(path, true, true);
+  } finally {
+    openingAnalysisDirectory = false;
+    if (shellMounted) void openPendingAnalysisDirectory();
+  }
+}
+
+watch(
+  () => busyPages.value.length,
+  () => {
+    void openPendingAnalysisDirectory();
+  }
+);
+const administratorRestartBusy = ref(false);
+const administratorRestartDisabled = computed(
+  () => busyPages.value.length > 0 || appUpdateStore.busy || cleanupStore.privilegedScanRuleId !== null
+);
+async function restartAsAdministrator(analysisScanId?: number) {
+  if (administratorRestartBusy.value || administratorRestartDisabled.value || !isWindows) return;
+  administratorRestartBusy.value = true;
+  try {
+    const launched = await ApplicationWindowService.restartAsAdministrator(analysisScanId);
+    if (!launched) administratorRestartBusy.value = false;
+  } catch (error) {
+    administratorRestartBusy.value = false;
+    LoggerService.warn('application-window', 'administrator_restart_failed', { error });
+    toast.error(t('cleanup.privilegedScan.restartFailed'));
+  }
+}
 const noticePages = computed<PageId[]>(() => (appUpdateStore.updateNoticeUnread ? [PAGE_IDS.settings] : []));
 
 let navigationRequest = 0;
@@ -254,9 +313,10 @@ let unlistenResident: (() => void) | null = null;
 let unlistenOpenAbout: (() => void) | null = null;
 let shellMounted = true;
 let stopUpdateNotice: (() => void) | undefined;
+let stopDiskWatch: (() => void) | undefined;
 
 function initializeDisks(): Promise<void> {
-  diskInitialization ??= store.initialize().then(() => storageScopeStore.initialize(store.disks));
+  diskInitialization ??= store.initialize().then(() => storageScopeStore.initialize());
   return diskInitialization;
 }
 
@@ -281,7 +341,16 @@ function preloadFeaturePages() {
     // Disk inventory is useful to two feature pages but is not required to
     // render the startup cleanup page. Begin it only after the first frame is
     // interactive, while guarded navigation still waits if users arrive first.
-    void initializeDisks();
+    void initializeDisks()
+      .then(() => {
+        if (!shellMounted) return undefined;
+        return VolumeService.watchCapacity(() => store.refreshDisks());
+      })
+      .then(stop => {
+        if (shellMounted) stopDiskWatch = stop;
+        else stop?.();
+      })
+      .catch(error => store.reportError(error));
   };
   const requestIdleCallback = (window as Window & { requestIdleCallback?: Window['requestIdleCallback'] })
     .requestIdleCallback;
@@ -298,6 +367,7 @@ function syncSidebarExpansion() {
 
 function toggleSidebar() {
   sidebarLayout.value = toggleSidebarLayout(sidebarLayout.value);
+  store.setSidebarExpanded(sidebarLayout.value.expanded);
 }
 
 onMounted(() => {
@@ -319,6 +389,20 @@ onMounted(() => {
     })
     .catch(error => store.reportError(error));
   void connectWindowNavigation();
+  if (isWindows) {
+    void ExplorerIntegrationService.watchAnalysisLaunch(path => {
+      pendingAnalysisDirectory.value = path;
+      if (busyPages.value.length || openingAnalysisDirectory) {
+        toast.info(t('settings.explorerIntegration.queued'));
+      }
+      void openPendingAnalysisDirectory();
+    })
+      .then(stop => {
+        if (shellMounted) stopAnalysisLaunch = stop;
+        else stop();
+      })
+      .catch(error => store.reportError(error));
+  }
   void ApplicationMenuService.onOpenAbout(() => {
     void openAboutSettings();
   })
@@ -336,6 +420,10 @@ async function handleResidentDestination(destination: ResidentDestination) {
   if (destination === 'main') return;
   if (destination === 'about') {
     await openAboutSettings();
+    return;
+  }
+  if (destination === 'displaySettings') {
+    if (await navigate(PAGE_IDS.settings)) displaySettingsRevision.value += 1;
     return;
   }
   await navigate(
@@ -370,8 +458,10 @@ onBeforeUnmount(() => {
   shellMounted = false;
   window.removeEventListener('resize', syncSidebarExpansion);
   stopUpdateNotice?.();
+  stopDiskWatch?.();
   unlistenOpenAbout?.();
   unlistenResident?.();
+  stopAnalysisLaunch?.();
 });
 
 async function navigate(page: PageId) {
@@ -384,10 +474,12 @@ async function navigate(page: PageId) {
       if (destination === PAGE_IDS.settings && appUpdateStore.updateNoticeUnread) {
         settingsFocusRevision.value += 1;
       }
+      return true;
     }
   } catch (error) {
     store.reportError(error);
   }
+  return false;
 }
 
 async function openAboutSettings() {
@@ -426,12 +518,25 @@ async function clearHistoryData() {
   await historyStore.clear();
 }
 
-function analyze(path?: string, refresh = false, setHome = false) {
+function analyze(path?: string, refresh = false, setHome = false, scanMode?: AnalysisScanMode) {
   // A rapid second navigation can arrive before Vue propagates the Store's
   // pending state back into the page props. Ignore that same-domain request
   // instead of submitting duplicate work to Core.
   if (analysisStore.pending || analysisStore.deleting) return;
-  return analysisStore.analyze(path, refresh, setHome);
+  return analysisStore.analyze(path, refresh, setHome, scanMode);
+}
+
+async function deleteAnalysisEntriesPermanently(entries: DirectoryEntryInfo[]) {
+  const result = await analysisStore.deleteManyPermanently(entries);
+  if (result && !result.failed.length && !result.notAttemptedPaths.length) {
+    toast.success(t('analysis.deleteCompleted'), {
+      description: t('analysis.deleteResultSummary', {
+        removed: FormatService.integer(result.removedPaths.length),
+        failed: FormatService.integer(result.failed.length),
+        skipped: FormatService.integer(result.notAttemptedPaths.length),
+      }),
+    });
+  }
 }
 
 function deleteAnalysisEntryPermanently(entry: DirectoryEntryInfo) {
@@ -454,13 +559,17 @@ async function deleteLargeFilesPermanently(entries: LargeFileEntry[]) {
   const description = t(
     'largeFiles.deleteCompletedDescription',
     {
-      count: FormatUtils.integer(result.removedPaths.length),
+      count: FormatService.integer(result.removedPaths.length),
       size: ByteSizeService.bytes(result.releasedBytes),
-      failed: FormatUtils.integer(result.failed.length),
+      failed: FormatService.integer(result.failed.length),
     },
     result.removedPaths.length
   );
-  const options = { description, id: LARGE_FILE_DELETE_TOAST_ID };
+  const absentCount = result.alreadyAbsentPaths?.length ?? 0;
+  const absentDescription = absentCount
+    ? ` · ${t('fileDeletion.reasons.notFound')}: ${FormatService.integer(absentCount)}`
+    : '';
+  const options = { description: description + absentDescription, id: LARGE_FILE_DELETE_TOAST_ID };
   if (result.failed.length) toast.warning(t('largeFiles.deleteCompletedWithWarnings'), options);
   else toast.success(t('largeFiles.deleteCompleted'), options);
 }
@@ -482,18 +591,20 @@ function updateDuplicateKeeperRule(keeperRule: AppSettings['duplicateKeeperRule'
 async function deleteDuplicateFilesPermanently(entries: DuplicateFileEntry[]) {
   const result = await duplicateFilesStore.deletePermanently(entries);
   if (!result) return;
-  const description = t(
-    'duplicateFiles.deleteCompletedDescription',
-    {
-      count: FormatUtils.integer(result.removedPaths.length),
-      size: ByteSizeService.bytes(result.releasedBytes),
-      failed: FormatUtils.integer(result.failed.length),
-    },
-    result.removedPaths.length
+  if (result.failed.length) {
+    fileDeleteResult.value = result;
+    fileDeleteResultOpen.value = false;
+  }
+  const notification = duplicateFileDeleteNotification(
+    result,
+    t,
+    { integer: value => FormatService.integer(value), bytes: value => ByteSizeService.bytes(value) },
+    () => {
+      fileDeleteResult.value = result;
+      fileDeleteResultOpen.value = true;
+    }
   );
-  const options = { description, id: DUPLICATE_FILE_DELETE_TOAST_ID };
-  if (result.failed.length) toast.warning(t('duplicateFiles.deleteCompletedWithWarnings'), options);
-  else toast.success(t('duplicateFiles.deleteCompleted'), options);
+  toast[notification.tone](notification.title, notification.options);
 }
 
 function scanApplications() {
@@ -591,9 +702,9 @@ async function executeCleanup(leftovers: ApplicationLeftoverCandidate[]) {
     const description = t(
       'cleanup.completedDescription',
       {
-        count: FormatUtils.integer(affectedItemCount),
+        count: FormatService.integer(affectedItemCount),
         size: ByteSizeService.bytes(releasedBytes),
-        failed: FormatUtils.integer(failedItemCount),
+        failed: FormatService.integer(failedItemCount),
       },
       affectedItemCount
     );
@@ -673,6 +784,8 @@ async function cancelDeepCleanup() {
           :closing-applications="cleanupStore.closingApplications"
           :close-result="cleanupStore.applicationCloseResult"
           :privileged-scan-rule-id="cleanupStore.privilegedScanRuleId"
+          :administrator-restart-busy="administratorRestartBusy"
+          :administrator-restart-disabled="administratorRestartDisabled"
           @scan="scanCleanup"
           @toggle-source="cleanupStore.toggleSource"
           @select-all="cleanupStore.setRulesSelected"
@@ -681,11 +794,13 @@ async function cancelDeepCleanup() {
           @close-applications="closeApplicationsBeforeCleanup"
           @open="openPath"
           @privileged-scan="cleanupStore.scanPreviousInstallationsWithPrivileges()"
+          @restart-as-administrator="restartAsAdministrator"
           @open-exclusions="openScanExclusions"
         />
         <AnalysisPage
           v-else-if="store.currentPage === PAGE_IDS.analysis"
           :result="analysisStore.result"
+          :cached-results="analysisStore.cache"
           :excluded-folders="analysisStore.scanExcludedFolders"
           :excluded-names="analysisStore.scanExcludedNames"
           :home-path="analysisStore.homePath"
@@ -696,6 +811,12 @@ async function cancelDeepCleanup() {
           :cancelling="analysisStore.cancelling"
           :deleting="analysisStore.deleting"
           :deleting-path="analysisStore.deletingPath"
+          :recovering="analysisStore.recovering"
+          :recovery-required="analysisStore.recoveryRequired"
+          :delete-batch-result="analysisStore.lastDeleteBatchResult"
+          :administrator-restart-busy="administratorRestartBusy"
+          :administrator-restart-disabled="administratorRestartDisabled"
+          @restart-as-administrator="restartAsAdministrator"
           @analyze="analyze"
           @cancel="analysisStore.cancel()"
           @error="store.reportError"
@@ -703,6 +824,7 @@ async function cancelDeepCleanup() {
           @open-entry="openAnalysisEntry"
           @reveal="openPath"
           @delete="deleteAnalysisEntryPermanently"
+          @delete-many="deleteAnalysisEntriesPermanently"
         />
         <LargeFilesPage
           v-else-if="store.currentPage === PAGE_IDS.largeFiles"
@@ -807,6 +929,7 @@ async function cancelDeepCleanup() {
           v-else-if="store.currentPage === PAGE_IDS.settings"
           :settings="store.settings"
           :focus-revision="settingsFocusRevision"
+          :display-settings-revision="displaySettingsRevision"
           @save="saveSettings"
           @error="store.reportError"
           @open-scan-exclusions="openScanExclusions"
@@ -815,6 +938,7 @@ async function cancelDeepCleanup() {
     </div>
 
     <MdGlobalErrorFeedback />
+    <MdFileDeleteResultDialog v-if="fileDeleteResult" v-model:open="fileDeleteResultOpen" :result="fileDeleteResult" />
     <MdStorageScanExclusionsEditor ref="scanExclusionsEditor" @error="store.reportError" />
     <MdCleanupOperationOverlay
       :rules="localizedCleanupScan?.rules ?? []"

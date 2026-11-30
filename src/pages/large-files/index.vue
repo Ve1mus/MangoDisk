@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
+import { FolderSelectionService } from '@/lib/services/storage/folder-selection-service';
 import { useI18n } from 'vue-i18n';
 import MdAiWorkspace from '@/layouts/components/md-ai-workspace.vue';
 import { useAiStore } from '@/stores/ai-store';
 import { largeFileAiContext } from './large-file-ai-context';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 
 import MdDelayedOperationWorkspace from '@/components/custom/md-delayed-operation-workspace.vue';
 import MdStorageScopeSelect from '@/components/custom/md-storage-scope-select.vue';
@@ -19,21 +21,24 @@ import MdSelectionActionBar from '@/components/custom/md-selection-action-bar.vu
 import MdDestructiveActionDialog from '@/components/custom/md-destructive-action-dialog.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FILE_CATEGORY_FILTER_ORDER, FILE_CATEGORY_IDS } from '@/lib/models/file-category';
-import { LARGE_FILE_MINIMUM_PRESETS, LARGE_FILE_SCAN_MODES, type LargeFileScanMode } from '@/lib/models/large-file';
-import { STORAGE_SCOPE_IDS } from '@/lib/models/storage-scope';
-import { ICON_NAMES } from '@/lib/models/ui';
-import type { DiskInfo } from '@/lib/models/disk';
-import type { TraversalProgress } from '@/lib/models/progress';
-import type { FileCategoryId } from '@/lib/models/file-category';
-import type { LargeFileEntry, LargeFilesResult } from '@/lib/models/large-file';
-import * as FileTypeUtils from '@/lib/utils/file-type';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { OperatingSystemService } from '@/lib/services/operating-system-service';
-import * as FormatUtils from '@/lib/utils/format';
-import * as LargeFileEntryUtils from '@/lib/utils/large-file-entry';
-import * as PathUtils from '@/lib/utils/path';
-import * as StorageScanPreferenceUtils from '@/lib/utils/storage-scan-preference';
+import { FILE_CATEGORY_FILTER_ORDER, FILE_CATEGORY_IDS } from '@/lib/models/filesystem/file-category';
+import {
+  LARGE_FILE_MINIMUM_PRESETS,
+  LARGE_FILE_SCAN_MODES,
+  type LargeFileScanMode,
+} from '@/lib/models/storage/large-file';
+import { STORAGE_SCOPE_IDS } from '@/lib/models/storage/storage-scope';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import type { VolumeInfo } from '@/lib/models/storage/volume';
+import type { TraversalProgress } from '@/lib/models/presentation/progress';
+import type { FileCategoryId } from '@/lib/models/filesystem/file-category';
+import type { LargeFileEntry, LargeFilesResult } from '@/lib/models/storage/large-file';
+import * as FileTypeUtils from '@/lib/utils/filesystem/file-type';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { OperatingSystemService } from '@/lib/services/settings/operating-system-service';
+import * as LargeFileEntryUtils from '@/lib/utils/storage/large-file-entry';
+import * as PathUtils from '@/lib/utils/filesystem/path';
+import * as StorageScanPreferenceUtils from '@/lib/utils/storage/storage-scan-preference';
 import { useStorageScopeStore } from '@/stores/storage-scope-store';
 import { useLargeFilesStore } from '@/stores/large-files-store';
 import { useStorageScanPreferencesStore } from '@/stores/storage-scan-preferences-store';
@@ -44,8 +49,8 @@ import MdLargeFileScanButton from './components/md-large-file-scan-button.vue';
 const { locale, t } = useI18n({ useScope: 'global' });
 
 const props = defineProps<{
-  disk: DiskInfo | null;
-  disks: DiskInfo[];
+  disk: VolumeInfo | null;
+  disks: VolumeInfo[];
   result: LargeFilesResult | null;
   progress: TraversalProgress | null;
   minimumBytes: number;
@@ -53,6 +58,20 @@ const props = defineProps<{
   cancelling: boolean;
   deleting: boolean;
 }>();
+
+let scopeRequest = 0;
+const resolvingScope = ref(false);
+function discardScopeResolution() {
+  scopeRequest += 1;
+  resolvingScope.value = false;
+}
+onBeforeUnmount(discardScopeResolution);
+onDeactivated(discardScopeResolution);
+function cancelScan() {
+  if (resolvingScope.value) discardScopeResolution();
+  else emit('cancel');
+}
+const scanBusy = computed(() => props.busy || resolvingScope.value);
 
 const emit = defineEmits<{
   find: [paths: string[], scanMode: LargeFileScanMode];
@@ -156,7 +175,11 @@ const selectedBytes = computed(() => selectedEntries.value.reduce((total, entry)
 const pendingBytes = computed(() => pendingDelete.value.reduce((total, entry) => total + entry.bytes, 0));
 const pendingSummaryLabel = computed(() => {
   if (pendingDelete.value.length === 1) return pendingDelete.value[0]?.name ?? '';
-  return t('common.fileCount', { count: FormatUtils.integer(pendingDelete.value.length) }, pendingDelete.value.length);
+  return t(
+    'common.fileCount',
+    { count: FormatService.integer(pendingDelete.value.length) },
+    pendingDelete.value.length
+  );
 });
 
 watch(
@@ -204,10 +227,23 @@ watch(
   () => aiStore.dismissModule('largeFiles')
 );
 
-function start(scanMode: LargeFileScanMode = requestedScanMode.value) {
-  if (props.busy || props.deleting || !selectedScopePaths.value.length) return;
-  requestedScanMode.value = scanMode;
-  emit('find', [...selectedScopePaths.value], scanMode);
+async function start(scanMode: LargeFileScanMode = requestedScanMode.value) {
+  if (scanBusy.value || props.deleting || !selectedScopePaths.value.length) return;
+  const requested = [...selectedScopePaths.value];
+  const request = ++scopeRequest;
+  resolvingScope.value = true;
+  try {
+    const roots = await FolderSelectionService.filterExistingDirectories(requested, () => request !== scopeRequest);
+    if (request !== scopeRequest || !PathUtils.sameSelectedPaths(requested, selectedScopePaths.value)) return;
+    selectScope(roots);
+    requestedScanMode.value = scanMode;
+    emit('find', roots, scanMode);
+  } catch (error) {
+    if (request === scopeRequest) emit('error', error);
+  } finally {
+    await nextTick();
+    if (request === scopeRequest) resolvingScope.value = false;
+  }
 }
 
 function updateMinimum(value: unknown) {
@@ -259,7 +295,11 @@ function confirmDelete() {
       <div class="header-actions">
         <label v-if="!result" class="size-filter header-size-filter">
           <span>{{ t('largeFiles.minimumSize') }}</span>
-          <Select :model-value="String(minimumBytes)" :disabled="busy || deleting" @update:model-value="updateMinimum">
+          <Select
+            :model-value="String(minimumBytes)"
+            :disabled="scanBusy || deleting"
+            @update:model-value="updateMinimum"
+          >
             <SelectTrigger class="w-28" size="sm" :aria-label="t('largeFiles.minimumSize')">
               <SelectValue>≥ {{ minimumLabel }}</SelectValue>
             </SelectTrigger>
@@ -276,7 +316,7 @@ function confirmDelete() {
           :disks="disks"
           :recent-folders="storageScopeStore.recentFolders"
           :standard-folders="storageScopeStore.standardFolders"
-          :disabled="busy || deleting"
+          :disabled="scanBusy || deleting"
           @error="emit('error', $event)"
           @remove-folder="removeScopeFolder"
           @update:model-value="selectScope"
@@ -284,7 +324,7 @@ function confirmDelete() {
         <MdLargeFileScanButton
           v-if="result"
           action="rescan"
-          :busy="busy || deleting || !selectedScopePaths.length"
+          :busy="scanBusy || deleting || !selectedScopePaths.length"
           :emphasized="!resultMatchesConfiguration"
           :mode="
             resultMatchesScope
@@ -299,11 +339,11 @@ function confirmDelete() {
       </div>
     </template>
 
-    <template v-if="!busy && result" #footer>
+    <template v-if="!scanBusy && result" #footer>
       <MdSelectionActionBar
         :selected-label="t('largeFiles.selected')"
         :selected-value="
-          t('common.fileCount', { count: FormatUtils.integer(selectedEntries.length) }, selectedEntries.length)
+          t('common.fileCount', { count: FormatService.integer(selectedEntries.length) }, selectedEntries.length)
         "
         :space-label="t('common.estimatedRelease')"
         :space-value="ByteSizeService.bytes(selectedBytes)"
@@ -323,7 +363,7 @@ function confirmDelete() {
             t(
               'largeFiles.summaryCount',
               {
-                count: FormatUtils.integer(resultSummaryCount),
+                count: FormatService.integer(resultSummaryCount),
                 size: minimumLabel,
               },
               resultSummaryCount
@@ -341,7 +381,7 @@ function confirmDelete() {
                 <span>{{ t('largeFiles.minimumSize') }}</span>
                 <Select
                   :model-value="String(minimumBytes)"
-                  :disabled="busy || deleting"
+                  :disabled="scanBusy || deleting"
                   @update:model-value="updateMinimum"
                 >
                   <SelectTrigger class="w-28" size="sm" :aria-label="t('largeFiles.minimumSize')">
@@ -361,7 +401,7 @@ function confirmDelete() {
 
       <template v-if="result" #header>
         <MdResultFilterToolbar>
-          <MdFileCategoryFilter v-model="activeCategory" :options="categoryOptions" :disabled="busy" />
+          <MdFileCategoryFilter v-model="activeCategory" :options="categoryOptions" :disabled="scanBusy" />
         </MdResultFilterToolbar>
       </template>
 
@@ -369,14 +409,14 @@ function confirmDelete() {
         {{ t('common.limitedResults') }}
       </template>
 
-      <div class="result-content" :inert="busy || undefined" :aria-busy="busy">
+      <div class="result-content" :inert="scanBusy || undefined" :aria-busy="scanBusy">
         <template v-if="result">
           <MdLargeFileList
             v-show="filteredEntries.length > 0"
             v-model:selected-paths="selectedPaths"
             :entries="filteredEntries"
-            :open-disabled="busy || deleting"
-            :delete-disabled="busy || deleting || !resultMatchesConfiguration"
+            :open-disabled="scanBusy || deleting"
+            :delete-disabled="scanBusy || deleting || !resultMatchesConfiguration"
             @open-entry="emit('openEntry', result.scanId, $event.path)"
             @reveal="emit('reveal', $event)"
             @delete="requestDelete([$event])"
@@ -398,7 +438,7 @@ function confirmDelete() {
         >
           <div class="empty-primary-actions">
             <MdLargeFileScanButton
-              :busy="busy || deleting || !selectedScopePaths.length"
+              :busy="scanBusy || deleting || !selectedScopePaths.length"
               :mode="requestedScanMode"
               :selectable-modes="selectableScanModes"
               @scan="start"
@@ -407,7 +447,7 @@ function confirmDelete() {
         </MdEmptyState>
       </div>
 
-      <MdDelayedOperationWorkspace :active="busy" mode="overlay" role="status" aria-live="polite">
+      <MdDelayedOperationWorkspace :active="scanBusy" mode="overlay" role="status" aria-live="polite">
         <MdOperationProgress
           :icon-name="ICON_NAMES.largeFiles"
           :title="cancelling ? t('loading.cancelling') : t('largeFiles.scanning')"
@@ -415,9 +455,10 @@ function confirmDelete() {
           :path-label="t('loading.currentAnalysisDirectory')"
           :preparing-text="t('loading.preparingAnalysisDirectory')"
           :hint="scanHint"
+          :show-step-progress="false"
           :cancelable="true"
           :cancel-disabled="cancelling"
-          @cancel="emit('cancel')"
+          @cancel="cancelScan"
         />
       </MdDelayedOperationWorkspace>
     </MdResultWorkspace>

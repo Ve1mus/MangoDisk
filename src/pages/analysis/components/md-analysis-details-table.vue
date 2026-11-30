@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
 import MdTooltip from '@/components/custom/md-tooltip.vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -20,14 +21,13 @@ import MdIconAction from '@/components/custom/md-icon-action.vue';
 import MdResultTable from '@/components/custom/md-result-table.vue';
 import MdResultTableRow from '@/components/custom/md-result-table-row.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
-import { ANALYSIS_SORT_KEYS } from '@/lib/models/analysis';
-import { ICON_NAMES } from '@/lib/models/ui';
-import type { DirectoryEntryInfo } from '@/lib/models/analysis';
-import { SORT_DIRECTIONS } from '@/lib/models/sort';
-import * as AnalysisEntryUtils from '@/lib/utils/analysis-entry';
-import { type AnalysisSortKey, type SortDirection } from '@/lib/utils/analysis-entry';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import * as FormatUtils from '@/lib/utils/format';
+import { ANALYSIS_SORT_KEYS } from '@/lib/models/storage/analysis';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import type { DirectoryEntryInfo } from '@/lib/models/storage/analysis';
+import { SORT_DIRECTIONS } from '@/lib/models/presentation/sort';
+import * as AnalysisEntryUtils from '@/lib/utils/storage/analysis-entry';
+import { type AnalysisSortKey, type SortDirection } from '@/lib/utils/storage/analysis-entry';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
 
 const { locale, t } = useI18n({ useScope: 'global' });
 
@@ -214,7 +214,7 @@ function sortControlLabel(key: AnalysisSortKey, column: string) {
           <MdFileEntryContextMenu
             :entry-key="entry.path"
             :open-disabled="openDisabled"
-            :delete-disabled="deleteDisabled"
+            :delete-disabled="deleteDisabled || Boolean(entry.deletionProtection)"
             :reveal-disabled="deletingPath === entry.path"
             @open="emit('openEntry', entry)"
             @reveal="emit('reveal', entry.path)"
@@ -259,9 +259,9 @@ function sortControlLabel(key: AnalysisSortKey, column: string) {
                 </span>
               </span>
               <strong class="details-number md-result-primary">{{ ByteSizeService.bytes(entry.bytes) }}</strong>
-              <span class="details-number">{{ FormatUtils.integer(entry.fileCount) }}</span>
+              <span class="details-number">{{ FormatService.integer(entry.fileCount) }}</span>
               <span class="details-modified hidden @5xl/analysis:block">{{
-                FormatUtils.dateTime(entry.modifiedAtMs, locale)
+                FormatService.dateTime(entry.modifiedAtMs, locale)
               }}</span>
             </MdResultTableRow>
           </MdFileEntryContextMenu>

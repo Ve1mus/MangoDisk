@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import type { MemoryAnalysisOverview, MemorySegmentId } from '@/lib/models/memory-analysis';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { memorySegments } from '@/lib/utils/memory-analysis';
+import type { MemoryAnalysisOverview, MemorySegmentId } from '@/lib/models/system-resources/memory-analysis';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { memorySegments } from '@/lib/utils/system-resources/memory-analysis';
 
 const props = defineProps<{ overview: MemoryAnalysisOverview }>();
 const { t } = useI18n({ useScope: 'global' });

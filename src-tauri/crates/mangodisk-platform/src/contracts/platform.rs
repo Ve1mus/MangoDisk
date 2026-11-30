@@ -20,6 +20,64 @@ use super::{
 };
 
 pub trait Platform: Send + Sync {
+    /// Classifies OS-owned volume files without opening them or requiring elevation.
+    /// Analysis may display their space usage, but ordinary deletion must reject them.
+    fn is_system_managed_file(&self, _path: &Path) -> bool {
+        false
+    }
+
+    /// Classifies scopes that ordinary deletion must preserve as a whole.
+    /// Platforms can additionally protect ancestors and volume metadata without
+    /// preventing read-only analysis from navigating those directories.
+    fn is_protected_deletion_path(&self, path: &Path) -> bool {
+        self.should_skip(path, &self.system_volume_path(), ScanPurpose::LargeFiles)
+            .is_some()
+    }
+
+    /// Reserved directory names must also survive deletion of an enclosing tree.
+    /// These OS-owned names use ASCII-insensitive matching independently of user exclusions.
+    fn protected_deletion_folder_names(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// Compares a known scan identity without requiring multiple links to remain.
+    fn matches_file_identity(
+        &self,
+        metadata: &fs::Metadata,
+        identity: super::PhysicalFileIdentity,
+    ) -> bool {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            metadata.is_file()
+                && metadata.dev() == identity.volume
+                && metadata.ino() == identity.index
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (metadata, identity);
+            false
+        }
+    }
+
+    /// Returns an identity only when allocation can be shared by multiple directory entries.
+    /// Unix metadata already contains these facts, so ordinary traversal adds no filesystem call.
+    fn hard_link_identity(&self, metadata: &fs::Metadata) -> Option<super::PhysicalFileIdentity> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            (metadata.is_file() && metadata.nlink() > 1).then(|| super::PhysicalFileIdentity {
+                volume: metadata.dev(),
+                index: metadata.ino(),
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = metadata;
+            None
+        }
+    }
+
     fn os_name(&self) -> &'static str;
     fn system_volume_path(&self) -> PathBuf;
     fn system_volume(&self) -> PlatformResult<VolumeInfo>;
@@ -41,6 +99,15 @@ pub trait Platform: Send + Sync {
         self.system_inventory_revision()
     }
     fn system_inventory(&self) -> PlatformResult<SystemInventory>;
+    /// Date evidence changes without an application installation revision. Capture it only for
+    /// a visible catalog, independently of the cached identity inventory and execution preflight.
+    fn application_dates(
+        &self,
+        _applications: &[super::ApplicationDateTarget],
+        _cancellation: &PlatformCancellation,
+    ) -> Vec<super::ApplicationDateRecord> {
+        Vec::new()
+    }
     /// Captures application inventory while allowing adapters to stop native
     /// enumeration and child processes. Platforms without a cancellable path
     /// retain the original contract but still fail before starting new work.
