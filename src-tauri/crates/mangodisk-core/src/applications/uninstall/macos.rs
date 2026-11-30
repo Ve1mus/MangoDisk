@@ -13,7 +13,7 @@ use mangodisk_platform::{
 use plist::Value;
 
 use crate::{
-    filesystem::metadata::{display_path, now_ms},
+    filesystem::metadata::display_path,
     shared::{
         operation::OPERATION_CANCELLED_ERROR,
         progress::{ProgressTracker, TraversalStage},
@@ -574,7 +574,7 @@ pub(super) fn inspect_candidate(
 
     Ok(ApplicationUninstallInspection {
         schema_version: APPLICATION_UNINSTALL_INSPECTION_SCHEMA_VERSION,
-        inspected_at_ms: now_ms(),
+        inspected_at_ms: crate::shared::clock::unix_time_ms(),
         application_id: candidate.application_id.clone(),
         application_name: candidate.name.clone(),
         primary_identifier: candidate.primary_identifier.clone(),
@@ -658,6 +658,24 @@ fn exact_bundle_associations(home: &Path, identifier: &str) -> Vec<Association> 
             ApplicationUninstallRisk::UserData,
             library.join("Application Scripts").join(identifier),
             false,
+        ),
+        // Official SDK storage layouts key these diagnostic leaves by bundle ID.
+        // Never select their shared parent or fall back to a display/process name.
+        (
+            ApplicationUninstallComponentKind::Cache,
+            ApplicationUninstallRisk::Rebuildable,
+            library
+                .join("Caches/com.plausiblelabs.crashreporter.data")
+                .join(identifier),
+            true,
+        ),
+        (
+            ApplicationUninstallComponentKind::Logs,
+            ApplicationUninstallRisk::Rebuildable,
+            library
+                .join("Application Support/com.bugsnag.Bugsnag")
+                .join(identifier),
+            true,
         ),
     ]
     .into_iter()
@@ -1043,8 +1061,7 @@ mod tests {
             version: None,
             publisher: None,
             estimated_bytes: 0,
-            last_used_at_ms: None,
-            installed_at_ms: None,
+            dates: Default::default(),
             platform: super::super::models::ApplicationUninstallPlatform::MacosBundle,
             installer_kind: None,
             execution_mode: None,
@@ -1093,8 +1110,7 @@ mod tests {
             version: None,
             publisher: None,
             estimated_bytes: 42,
-            last_used_at_ms: None,
-            installed_at_ms: None,
+            dates: Default::default(),
             platform: super::super::models::ApplicationUninstallPlatform::MacosBundle,
             installer_kind: None,
             execution_mode: None,
@@ -1210,6 +1226,61 @@ mod tests {
             "com.example.Missing"
         )
         .is_empty());
+    }
+
+    #[test]
+    fn diagnostic_associations_select_only_exact_sdk_bundle_leaves() {
+        let root = TestDirectory::new("diagnostic-ownership");
+        let home = fs::canonicalize(root.path()).unwrap();
+        let identifier = "com.example.Editor";
+        let expected = [
+            home.join("Library/Caches/com.plausiblelabs.crashreporter.data")
+                .join(identifier),
+            home.join("Library/Application Support/com.bugsnag.Bugsnag")
+                .join(identifier),
+        ];
+        let associations = exact_bundle_associations(&home, identifier);
+        for path in &expected {
+            fs::create_dir_all(path).unwrap();
+            fs::write(path.join("report"), b"owned diagnostic").unwrap();
+            let neighbor = path.with_file_name("com.example.EditorOther");
+            fs::create_dir_all(&neighbor).unwrap();
+            fs::write(neighbor.join("report"), b"other application").unwrap();
+            let selected = associations
+                .iter()
+                .filter(|item| item.path == *path)
+                .collect::<Vec<_>>();
+            assert_eq!(selected.len(), 1);
+            assert!(selected[0].default_selected);
+            assert_eq!(selected[0].risk, ApplicationUninstallRisk::Rebuildable);
+            assert!(safe_user_association_path(&home, path));
+            let snapshot = snapshot_path(path);
+            assert!(snapshot.complete);
+            assert_eq!(snapshot.bytes, b"owned diagnostic".len() as u64);
+            assert_eq!(snapshot.file_count, 1);
+            assert!(!associations
+                .iter()
+                .any(|item| item.path == neighbor || Some(item.path.as_path()) == path.parent()));
+        }
+    }
+
+    #[test]
+    fn diagnostic_associations_reject_linked_sdk_parents() {
+        let root = TestDirectory::new("diagnostic-links");
+        let home = fs::canonicalize(root.path()).unwrap();
+        let outside = TestDirectory::new("diagnostic-link-target");
+        for parent in [
+            "Library/Caches/com.plausiblelabs.crashreporter.data",
+            "Library/Application Support/com.bugsnag.Bugsnag",
+        ] {
+            let linked = home.join(parent);
+            fs::create_dir_all(linked.parent().unwrap()).unwrap();
+            symlink(outside.path(), &linked).unwrap();
+            assert!(!safe_user_association_path(
+                &home,
+                &linked.join("com.example.Editor")
+            ));
+        }
     }
 
     #[test]

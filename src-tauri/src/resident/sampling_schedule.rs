@@ -4,13 +4,27 @@
 pub struct Demand {
     pub active: bool,
     pub detailed: bool,
+    pub frequency: bool,
+    pub temperature: bool,
+    pub battery: bool,
+    pub prepare_battery: bool,
+    pub disk_health: bool,
+    pub disk_io: bool,
+    pub system_power: bool,
+    pub component_power: bool,
+    pub fan_speed: bool,
+    pub catalogue_only: bool,
     pub selection: Option<String>,
+    pub temperature_device: Option<String>,
+    pub volumes:
+        Option<std::sync::Arc<[mangodisk_platform::system_resources::disk::ResourceVolume]>>,
 }
 
 #[derive(Debug, Default)]
 pub struct SamplingSlot {
     pub demand: Demand,
     generation: u64,
+    baseline_generation: u64,
     in_flight: Option<u64>,
     due_ms: u64,
 }
@@ -20,12 +34,36 @@ impl SamplingSlot {
         if self.demand == demand {
             return false;
         }
+        // Detail visibility changes result ownership, not the native counter source.
+        if self.demand.active != demand.active
+            || self.demand.selection != demand.selection
+            || self.demand.catalogue_only != demand.catalogue_only
+        {
+            self.baseline_generation = self.baseline_generation.wrapping_add(1);
+        }
         self.demand = demand;
         self.generation = self.generation.wrapping_add(1);
         self.due_ms = 0;
         // Keep the old job in flight until it actually exits. A timeout or
         // changed device must not spawn more uncancellable native queries.
         true
+    }
+
+    pub fn resume(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+        self.baseline_generation = self.baseline_generation.wrapping_add(1);
+        self.due_ms = 0;
+        // The old native call still owns its in-flight slot until it exits.
+    }
+
+    /// Only a confirmed exited thread can relinquish an unfinished native query.
+    pub fn retire(&mut self) {
+        self.in_flight = None;
+        self.resume();
+    }
+
+    pub fn baseline_generation(&self) -> u64 {
+        self.baseline_generation
     }
 
     pub fn begin(&mut self, now_ms: u64, interval_ms: u64) -> Option<u64> {
@@ -40,6 +78,10 @@ impl SamplingSlot {
     /// Bring forward a bounded recovery attempt after a baseline-only sample.
     pub fn retry_after(&mut self, now_ms: u64, delay_ms: u64) {
         self.due_ms = self.due_ms.min(now_ms.saturating_add(delay_ms));
+    }
+
+    pub fn postpone_after(&mut self, now_ms: u64, delay_ms: u64) {
+        self.due_ms = self.due_ms.max(now_ms.saturating_add(delay_ms));
     }
 
     pub fn request_now(&mut self) {
@@ -71,6 +113,55 @@ impl SamplingSlot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detail_and_sensor_choices_keep_the_counter_baseline_but_reject_old_results() {
+        let mut slot = SamplingSlot::default();
+        slot.update(Demand {
+            active: true,
+            ..Default::default()
+        });
+        let baseline = slot.baseline_generation();
+        let in_flight = slot.begin(1000, 2000).unwrap();
+        slot.update(Demand {
+            active: true,
+            detailed: true,
+            temperature: true,
+            fan_speed: true,
+            ..Default::default()
+        });
+        assert_eq!(slot.baseline_generation(), baseline);
+        assert!(slot.begin(1001, 2000).is_none());
+        assert!(
+            !slot.complete(in_flight),
+            "old detail results cannot replace the new demand"
+        );
+        assert!(slot.begin(1001, 2000).is_some());
+        slot.update(Demand {
+            active: true,
+            selection: Some("second-adapter".into()),
+            ..Default::default()
+        });
+        assert_ne!(slot.baseline_generation(), baseline);
+    }
+
+    #[test]
+    fn disable_and_reenable_always_prime_a_new_counter_source() {
+        let mut slot = SamplingSlot::default();
+        slot.update(Demand {
+            active: true,
+            ..Default::default()
+        });
+        let first = slot.baseline_generation();
+        slot.update(Demand::default());
+        assert_ne!(slot.baseline_generation(), first);
+        let stopped = slot.baseline_generation();
+        slot.update(Demand {
+            active: true,
+            ..Default::default()
+        });
+        assert_ne!(slot.baseline_generation(), stopped);
+    }
 
     #[test]
     fn opening_details_samples_now_without_queuing_behind_in_flight_work() {
@@ -149,5 +240,24 @@ mod tests {
             assert!(slot.begin(time, 1000).is_none());
         }
         assert!(slot.begin(2000, 1000).is_some());
+    }
+    #[test]
+    fn changing_temperature_device_rejects_old_results_without_resetting_capacity_baseline() {
+        let mut slot = SamplingSlot::default();
+        slot.update(Demand {
+            active: true,
+            ..Default::default()
+        });
+        let baseline = slot.baseline_generation();
+        let in_flight = slot.begin(1000, 30_000).unwrap();
+        slot.update(Demand {
+            active: true,
+            temperature_device: Some("other-disk".into()),
+            ..Default::default()
+        });
+        assert_eq!(slot.baseline_generation(), baseline);
+        assert!(slot.begin(1001, 30_000).is_none());
+        assert!(!slot.complete(in_flight));
+        assert!(slot.begin(1002, 30_000).is_some());
     }
 }

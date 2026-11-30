@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { CLEANUP_RULE_IDS } from '@/lib/models/cleanup';
-import { ICON_NAMES } from '@/lib/models/ui';
+import { CLEANUP_RULE_IDS } from '@/lib/models/cleanup/cleanup';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 import zhCN from '@/locales/zh-CN.json';
 
 import { cleanupGroupIcon, cleanupRuleIcon, hasCleanupRuleIcon } from './cleanup-rule-icon';
@@ -10,11 +10,17 @@ describe('cleanup rule icons', () => {
   it('uses exact public brand icons for known products and ecosystems', () => {
     expect(cleanupRuleIcon('browser.chrome-cache', 'userCache')).toBe(ICON_NAMES.brandChrome);
     expect(cleanupRuleIcon('browser.chromium-cache', 'browser')).toBe(ICON_NAMES.brandChrome);
+    expect(cleanupRuleIcon('browser.zen-cache', 'browser')).toBe(ICON_NAMES.brandZen);
+    expect(cleanupRuleIcon('browser.helium-cache', 'browser')).toBe(ICON_NAMES.brandHelium);
+    expect(cleanupRuleIcon('dev.puppeteer-cache', 'development')).toBe(ICON_NAMES.brandPuppeteer);
+    expect(cleanupRuleIcon('dev.electron-builder-cache', 'development')).toBe(ICON_NAMES.brandElectronBuilder);
     expect(cleanupRuleIcon('browser.360-speed-cache', 'browser')).toBe(ICON_NAMES.brand360Browser);
     expect(cleanupRuleIcon('browser.360-safe-cache', 'browser')).toBe(ICON_NAMES.brand360Browser);
     expect(cleanupRuleIcon('browser.2345-cache', 'browser')).toBe(ICON_NAMES.brand360Browser);
     expect(cleanupRuleIcon('dev.node-tooling-cache', 'development')).toBe(ICON_NAMES.brandNodejs);
     expect(cleanupRuleIcon('dev.uv-cache', 'development')).toBe(ICON_NAMES.brandUv);
+    expect(cleanupRuleIcon('app.vesktop-cache', 'application')).toBe(ICON_NAMES.brandVesktop);
+    expect(cleanupRuleIcon('app.netease-music-playback-cache', 'application')).toBe(ICON_NAMES.brandNeteaseMusic);
     expect(cleanupRuleIcon('dev.dart-analysis-cache', 'development')).toBe(ICON_NAMES.brandDart);
     expect(cleanupRuleIcon('dev.cargo-extracted-sources', 'development')).toBe(ICON_NAMES.brandRust);
     expect(cleanupRuleIcon('dev.qclaw-compile-cache', 'development')).toBe(ICON_NAMES.brandNodejs);
@@ -75,6 +81,7 @@ describe('cleanup rule icons', () => {
       ['app.google-updater-cache', ICON_NAMES.brandGoogle],
       ['app.tencent-meeting-cache', ICON_NAMES.brandTencentMeeting],
       ['browser.brave-cache', ICON_NAMES.brandBrave],
+      ['browser.brave-origin-cache', ICON_NAMES.brandBrave],
       ['browser.uc-cache', ICON_NAMES.brandUcBrowser],
       ['browser.sogou-cache', ICON_NAMES.brandSogou],
       ['app.baidu-netdisk-rendering-cache', ICON_NAMES.brandBaiduNetdisk],
@@ -125,7 +132,7 @@ describe('cleanup rule icons', () => {
   });
 
   it('keeps category icons independent from individual rule brands', () => {
-    expect(cleanupGroupIcon('browser')).toBe(ICON_NAMES.globe);
+    expect(cleanupGroupIcon('browser')).toBe(ICON_NAMES.cleanupBrowserData);
     expect(cleanupGroupIcon('development')).toBe(ICON_NAMES.cleanupDeveloperTools);
     expect(cleanupGroupIcon('xcode')).toBe(ICON_NAMES.brandXcode);
   });

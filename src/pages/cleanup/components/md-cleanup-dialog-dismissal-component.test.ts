@@ -8,12 +8,81 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MdDialogContent from '@/components/custom/md-dialog-content.vue';
 import { i18n } from '@/i18n';
-import { NativeDragDropService } from '@/lib/services/native-drag-drop-service';
-import { OperatingSystemService } from '@/lib/services/operating-system-service';
+import { NativeDragDropService } from '@/lib/services/shell/native-drag-drop-service';
+import { OperatingSystemService } from '@/lib/services/settings/operating-system-service';
 import { useCustomCleanupStore } from '@/stores/custom-cleanup-store';
 
 import MdCleanupVolumeDialog from './md-cleanup-volume-dialog.vue';
 import MdCustomCleanupDialog from './md-custom-cleanup-dialog.vue';
+
+describe('volume capacity platform hint', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['fr-FR', '100.00 GB disponibles / 500.00 GB'],
+    ['de-DE', '100.00 GB verfügbar / 500.00 GB'],
+    ['es-ES', '100.00 GB libres / 500.00 GB'],
+  ] as const)('describes available disk space in %s', (locale, expected) => {
+    const previousLocale = i18n.global.locale.value;
+    i18n.global.locale.value = locale;
+    vi.spyOn(OperatingSystemService, 'currentPlatform').mockReturnValue('macos');
+    const wrapper = mount(MdCleanupVolumeDialog, {
+      props: {
+        modelValue: true,
+        disks: [
+          {
+            name: 'Test disk',
+            mountPoint: '/fixture',
+            totalBytes: 500_000_000_000,
+            availableBytes: 100_000_000_000,
+            usedBytes: 400_000_000_000,
+          },
+        ],
+        initialMountPoints: [],
+        systemDisk: null,
+      },
+      global: {
+        plugins: [i18n],
+        stubs: {
+          Dialog: { template: '<div><slot /></div>' },
+          DialogTitle: { template: '<h2><slot /></h2>' },
+          DialogDescription: { template: '<p><slot /></p>' },
+          MdDialogContent: { template: '<div><slot /></div>' },
+        },
+      },
+    });
+    try {
+      expect(wrapper.get('.volume-capacity').text()).toBe(expected);
+    } finally {
+      wrapper.unmount();
+      i18n.global.locale.value = previousLocale;
+    }
+  });
+
+  it.each(['macos', 'linux', 'windows'] as const)(
+    'shows the reclaimable-space explanation only on macOS: %s',
+    platform => {
+      vi.spyOn(OperatingSystemService, 'currentPlatform').mockReturnValue(platform);
+      const wrapper = mount(MdCleanupVolumeDialog, {
+        props: { modelValue: true, disks: [], initialMountPoints: [], systemDisk: null },
+        global: {
+          plugins: [i18n],
+          stubs: {
+            Dialog: { template: '<div><slot /></div>' },
+            DialogTitle: { template: '<h2><slot /></h2>' },
+            DialogDescription: { template: '<p><slot /></p>' },
+            MdDialogContent: { template: '<div><slot /></div>' },
+          },
+        },
+      });
+      const hint = i18n.global.t('systemStatus.diskCapacityHint');
+      if (platform === 'macos') expect(wrapper.text()).toContain(hint);
+      else expect(wrapper.text()).not.toContain(hint);
+      expect(wrapper.text()).toContain(i18n.global.t('cleanup.scanMode.volumeDialogDescription'));
+      wrapper.unmount();
+    }
+  );
+});
 
 describe.each(['volumes', 'custom'] as const)('%s cleanup dialog dismissal', kind => {
   beforeEach(() => {

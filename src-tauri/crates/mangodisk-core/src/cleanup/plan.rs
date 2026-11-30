@@ -2,12 +2,9 @@ use std::collections::HashSet;
 
 use blake3::Hasher;
 
-use crate::{
-    cleanup::{
-        CleanupAutomationProfile, CleanupPlan, CleanupRequest, CleanupScanResult, RiskLevel,
-        ScanItemStatus, CLEANUP_AUTOMATION_PROFILE_SCHEMA_VERSION, CLEANUP_PLAN_SCHEMA_VERSION,
-    },
-    filesystem::metadata::now_ms,
+use crate::cleanup::{
+    CleanupAutomationProfile, CleanupPlan, CleanupRequest, CleanupScanResult, RiskLevel,
+    ScanItemStatus, CLEANUP_AUTOMATION_PROFILE_SCHEMA_VERSION, CLEANUP_PLAN_SCHEMA_VERSION,
 };
 
 pub struct CleanupPlanService;
@@ -68,7 +65,7 @@ impl CleanupPlanService {
             );
         }
 
-        let created_at_ms = now_ms();
+        let created_at_ms = crate::shared::clock::unix_time_ms();
         let plan_hash = plan_hash(
             created_at_ms,
             scan.scanned_at_ms,
@@ -236,7 +233,7 @@ fn hash_string(hasher: &mut Hasher, value: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CleanupCategory, CleanupScanResult, DiskInfo, ScanRuleResult};
+    use crate::{CleanupCategory, CleanupScanResult, ScanRuleResult, VolumeInfo};
 
     fn scan_rule(id: &str, risk: RiskLevel, default_selected: bool, bytes: u64) -> ScanRuleResult {
         ScanRuleResult {
@@ -266,7 +263,7 @@ mod tests {
             custom_scan_id: None,
             missing_custom_root_count: 0,
             scanned_at_ms: 10,
-            disk: DiskInfo {
+            disk: VolumeInfo {
                 name: "fixture".to_string(),
                 mount_point: "/fixture".to_string(),
                 total_bytes: 100,
@@ -280,6 +277,7 @@ mod tests {
                 scan_rule("manual", RiskLevel::Safe, false, 90),
             ],
             application_icons: Vec::new(),
+            application_close_identities: Vec::new(),
             warning_count: 0,
             access_limited: false,
             read_failure_count: 0,

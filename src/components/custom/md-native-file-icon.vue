@@ -3,10 +3,10 @@ import { computed, ref, watch } from 'vue';
 
 import MdFileTypeIcon from '@/components/custom/md-file-type-icon.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
-import type { FileIconMode } from '@/lib/models/file-icon';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { FileIconService } from '@/lib/services/file-icon-service';
-import * as FileTypeUtils from '@/lib/utils/file-type';
+import type { FileIconMode } from '@/lib/models/filesystem/file-icon';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { FileIconService } from '@/lib/services/filesystem/file-icon-service';
+import * as FileTypeUtils from '@/lib/utils/filesystem/file-type';
 
 const props = withDefaults(
   defineProps<{
@@ -14,23 +14,27 @@ const props = withDefaults(
     name: string;
     directory?: boolean;
     directoryMode?: FileIconMode;
+    fileMode?: FileIconMode;
     compact?: boolean;
   }>(),
   {
     directory: false,
     directoryMode: 'automatic',
+    fileMode: 'automatic',
     compact: false,
   }
 );
 
 const dataUrl = ref<string | null>(null);
 const descriptor = computed(() => FileTypeUtils.descriptor(props.name));
-const usesSemanticFileIcon = computed(() => !props.directory && descriptor.value.iconSource === 'semantic');
+const usesSemanticFileIcon = computed(
+  () => !props.directory && props.fileMode === 'automatic' && descriptor.value.iconSource === 'semantic'
+);
 let requestSequence = 0;
 
 watch(
-  () => [props.path, props.name, props.directory, props.directoryMode] as const,
-  async ([path, , directory, directoryMode]) => {
+  () => [props.path, props.name, props.directory, props.directoryMode, props.fileMode] as const,
+  async ([path, , directory, directoryMode, fileMode]) => {
     const sequence = ++requestSequence;
     // Some recognized formats resolve to indistinguishable native document
     // icons. The descriptor keeps that presentation policy out of this adapter.
@@ -41,7 +45,7 @@ watch(
     const request = {
       path,
       kind: directory ? ('directory' as const) : ('file' as const),
-      mode: directory ? directoryMode : ('automatic' as const),
+      mode: directory ? directoryMode : fileMode,
     };
     const cached = FileIconService.peek(request, true);
     dataUrl.value = cached ?? null;

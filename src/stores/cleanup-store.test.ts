@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ApplicationCloseBatchResult } from '@/lib/models/application-close';
+import type { ApplicationCloseBatchResult } from '@/lib/models/applications/application-close';
 import {
   CLEANUP_RULE_IDS,
   CLEANUP_SCAN_SCOPE_MODES,
@@ -12,12 +12,12 @@ import {
   type CleanupScanResult,
   type CleanupSourceDetail,
   type ScanRuleResult,
-} from '@/lib/models/cleanup';
-import type { TraversalProgress } from '@/lib/models/progress';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { CleanupService } from '@/lib/services/cleanup-service';
-import { DiskService } from '@/lib/services/disk-service';
-import { LoggerService } from '@/lib/services/logger-service';
+} from '@/lib/models/cleanup/cleanup';
+import type { TraversalProgress } from '@/lib/models/presentation/progress';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { CleanupService } from '@/lib/services/cleanup/cleanup-service';
+import { VolumeService } from '@/lib/services/storage/volume-service';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
 
 import { useAppStore } from './app-store';
 import { useCleanupStore } from './cleanup-store';
@@ -154,6 +154,33 @@ describe('cleanup workflow completion', () => {
     vi.restoreAllMocks();
     useStorageScanPreferencesStore().initialized = true;
   });
+
+  it.each(['periodic', 'forced'] as const)(
+    'does not replace a newer %s capacity with the disk sampled before a long scan',
+    async refresh => {
+      const snapshot = cleanupScan();
+      const fresh = { ...snapshot.disk, availableBytes: 750, usedBytes: 250 };
+      const appStore = useAppStore();
+      appStore.disk = snapshot.disk;
+      appStore.disks = [snapshot.disk];
+      vi.spyOn(VolumeService, 'listVolumes').mockResolvedValue([fresh]);
+      vi.spyOn(VolumeService, 'getSystemVolume').mockResolvedValue(fresh);
+      let complete!: (snapshot: CleanupScanResult) => void;
+      const scan = vi
+        .spyOn(CleanupService, 'scanWithProgress')
+        .mockImplementation(() => new Promise(resolve => (complete = resolve)));
+      const store = useCleanupStore();
+      const pending = store.scanCandidates();
+      await vi.waitFor(() => expect(scan).toHaveBeenCalledOnce());
+      if (refresh === 'periodic') await appStore.refreshDisks();
+      else await appStore.refreshSystemDisk();
+      complete(snapshot);
+      await expect(pending).resolves.toBe(true);
+      expect(store.scan).toEqual(snapshot);
+      expect(appStore.disk).toEqual(fresh);
+      expect(appStore.disks).toEqual([fresh]);
+    }
+  );
 
   it('keeps the previous cleanup snapshot until a user-initiated rescan completes', async () => {
     const store = useCleanupStore();
@@ -682,7 +709,7 @@ describe('cleanup workflow completion', () => {
     };
     vi.spyOn(CleanupService, 'executeWithProgress').mockResolvedValue(executionResult);
     const rescan = vi.spyOn(CleanupService, 'scanWithProgress');
-    const refreshDisk = vi.spyOn(DiskService, 'getSystemDisk').mockResolvedValue(refreshedDisk);
+    const refreshDisk = vi.spyOn(VolumeService, 'getSystemVolume').mockResolvedValue(refreshedDisk);
     vi.spyOn(useHistoryStore(), 'load').mockResolvedValue();
     const store = useCleanupStore();
     store.scan = cleanupScan({
@@ -750,7 +777,7 @@ describe('cleanup workflow completion', () => {
       ],
     };
     vi.spyOn(CleanupService, 'executeWithProgress').mockResolvedValue(executionResult);
-    vi.spyOn(DiskService, 'getSystemDisk').mockResolvedValue({
+    vi.spyOn(VolumeService, 'getSystemVolume').mockResolvedValue({
       name: 'Fixture',
       mountPoint: '/',
       totalBytes: 1_000,
@@ -828,7 +855,7 @@ describe('cleanup workflow completion', () => {
       ],
     };
     vi.spyOn(CleanupService, 'executeWithProgress').mockResolvedValue(executionResult);
-    vi.spyOn(DiskService, 'getSystemDisk').mockRejectedValue(new Error('secondary refresh unavailable'));
+    vi.spyOn(VolumeService, 'getSystemVolume').mockRejectedValue(new Error('secondary refresh unavailable'));
     vi.spyOn(LoggerService, 'warn').mockImplementation(() => undefined);
     const store = useCleanupStore();
     store.scan = cleanupScan({
@@ -872,7 +899,7 @@ describe('cleanup workflow completion', () => {
     };
     vi.spyOn(CleanupService, 'executeWithProgress').mockResolvedValue(executionResult);
     const refreshError = new Error('disk refresh failed');
-    vi.spyOn(DiskService, 'getSystemDisk').mockRejectedValue(refreshError);
+    vi.spyOn(VolumeService, 'getSystemVolume').mockRejectedValue(refreshError);
     const warn = vi.spyOn(LoggerService, 'warn').mockImplementation(() => undefined);
     const appStore = useAppStore();
     const reportError = vi.spyOn(appStore, 'reportError');

@@ -1,7 +1,26 @@
+mod allocation;
+pub(crate) mod coverage;
+pub use coverage::{AnalysisCoverage, ANALYSIS_SCAN_POLICY_VERSION};
+mod deletion;
+pub(in crate::storage) mod directory_loader;
+mod export;
+mod export_selection;
+pub(in crate::storage) mod hierarchy;
+pub(in crate::storage) mod index_projection;
 mod models;
+mod query;
+mod remainder;
 mod service;
 mod session;
 
-pub(crate) use models::AnalysisEntryCandidate;
-pub use models::{AnalysisDeleteResult, AnalysisResult, DirectoryEntryInfo};
+pub use export::AnalysisExportRequest;
+pub use models::{
+    AnalysisDeleteBatchResult, AnalysisDeleteFailure, AnalysisDeleteResult, AnalysisDirectoryNode,
+    AnalysisEntrySizeStatus, AnalysisRemainderPage, AnalysisRemainderRequest, AnalysisResult,
+    AnalysisScanMode, DirectoryEntryInfo,
+};
+pub(crate) use models::{
+    AnalysisEntryCandidate, AnalysisIndexSnapshot, AnalysisRemainderParent, SharedAllocation,
+    ANALYSIS_VISIBLE_ENTRY_LIMIT,
+};
 pub use service::AnalysisService;

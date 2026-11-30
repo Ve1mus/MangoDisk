@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import MdIcon from '@/components/icons/md-icon.vue';
-import type { IconName } from '@/lib/models/ui';
+import type { IconName } from '@/lib/models/presentation/ui';
 
 defineProps<{
   active: boolean;
@@ -92,7 +92,7 @@ const emit = defineEmits<{
 
 .result-category-item.active .result-category-icon,
 .result-category-item.active .result-category-selected {
-  @apply text-primary;
+  @apply text-primary-text;
 }
 
 .result-category-copy {

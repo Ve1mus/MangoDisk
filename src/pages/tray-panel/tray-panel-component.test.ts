@@ -1,15 +1,18 @@
-vi.mock('@/lib/services/operating-system-service', () => ({
-  OperatingSystemService: { isLinux: vi.fn(() => false), isWindows: () => false },
+vi.mock('@/lib/services/settings/operating-system-service', () => ({
+  OperatingSystemService: { isLinux: vi.fn(() => false), isWindows: vi.fn(() => false), isMacOs: () => true },
 }));
-vi.mock('@/lib/services/memory-release-service', () => ({
+vi.mock('@/lib/services/system-resources/memory-release-service', () => ({
   MemoryReleaseService: {
     onPreferences: vi.fn().mockResolvedValue(() => {}),
     preferences: vi.fn().mockResolvedValue({ revision: 0, automatic: false, exclusions: [] }),
   },
 }));
-import { emptyReadings } from '@/lib/utils/system-resources';
+import { emptyReadings } from '@/lib/utils/system-resources/system-resources';
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
+import { DropdownMenuItem } from 'reka-ui';
+import MdConfirmDialog from '@/components/custom/md-confirm-dialog.vue';
+import ApplicationRow from './components/md-application-resource-row.vue';
 import { createPinia } from 'pinia';
 import type { Component } from 'vue';
 import { createI18n } from 'vue-i18n';
@@ -23,26 +26,34 @@ import koKR from '@/locales/ko-KR.json';
 import ptBR from '@/locales/pt-BR.json';
 import trTR from '@/locales/tr-TR.json';
 import ruRU from '@/locales/ru-RU.json';
+import deDE from '@/locales/de-DE.json';
+import frFR from '@/locales/fr-FR.json';
+import esES from '@/locales/es-ES.json';
 
 import TrayPanelPage from './index.vue';
 import MemoryOverview from './components/md-memory-overview.vue';
 import ResourceOverview from './components/md-resource-overview.vue';
 import ApplicationList from './components/md-application-resource-list.vue';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { FileIconService } from '@/lib/services/file-icon-service';
-import { ResidentService } from '@/lib/services/resident-service';
-import { OperatingSystemService } from '@/lib/services/operating-system-service';
-import { ICON_NAMES } from '@/lib/models/ui';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { FileIconService } from '@/lib/services/filesystem/file-icon-service';
+import { ResidentService } from '@/lib/services/resident/resident-service';
+import { OperatingSystemService } from '@/lib/services/settings/operating-system-service';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 import { useTrayPanelStore } from '@/stores/tray-panel-store';
-import type { ResidentReading } from '@/lib/models/resident';
+import type { ResidentReading } from '@/lib/models/resident/resident';
+import { preferencesFixture } from '@/tests/fixtures/resident';
+import { useResidentSettingsStore } from '@/stores/resident-settings-store';
+import { useWindowsMonitoringStore } from '@/stores/windows-monitoring-store';
 
-vi.mock('@/lib/services/resident-service', () => ({
+vi.mock('@/lib/services/resident/resident-service', () => ({
   ResidentService: {
+    preferences: vi.fn(),
+    onPreferencesChanged: vi.fn().mockResolvedValue(() => {}),
     onReading: vi.fn(),
     onPanelVisibility: vi.fn(),
-    onPanelMetric: vi.fn(),
-    panelMetric: vi.fn(),
-    selectMetric: vi.fn(),
+    onPanelPage: vi.fn(),
+    panelPage: vi.fn(),
+    selectPanelPage: vi.fn(),
     panelReady: vi.fn(),
     hidePanel: vi.fn(),
     openMain: vi.fn(),
@@ -51,17 +62,34 @@ vi.mock('@/lib/services/resident-service', () => ({
     refresh: vi.fn(),
     releaseMemory: vi.fn(),
     quitApplication: vi.fn(),
+    forceQuitApplication: vi.fn(),
   },
 }));
 vi.mock('@/stores/app-store', () => ({ useAppStore: () => ({ loadSettings: vi.fn().mockResolvedValue(undefined) }) }));
-vi.mock('@/lib/services/file-icon-service', () => ({
+vi.mock('@/lib/services/filesystem/file-icon-service', () => ({
   FileIconService: { peek: vi.fn(() => 'cached'), resolve: vi.fn() },
 }));
-vi.mock('@/lib/services/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
-vi.mock('@/lib/services/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
-vi.mock('@/lib/services/byte-size-service', () => ({ ByteSizeService: { memory: (bytes: number) => `${bytes} B` } }));
+vi.mock('@/lib/services/filesystem/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
+vi.mock('@/lib/services/diagnostics/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
+vi.mock('@/lib/services/settings/byte-size-service', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/services/settings/byte-size-service')>();
+  return {
+    ByteSizeService: class extends actual.ByteSizeService {
+      static override memory(bytes: number) {
+        return `${bytes} B`;
+      }
+    },
+  };
+});
 
-const memory = { totalBytes: 100, usedBytes: 40, freeBytes: 60, swapUsedBytes: 2, usedPercent: 40 };
+const memory = {
+  totalBytes: 100,
+  usedBytes: 40,
+  freeBytes: 60,
+  swapUsedBytes: 2,
+  usedPercent: 40,
+  pressure: 'unsupported' as const,
+};
 const snapshot: ResidentReading = {
   revision: 1,
   ...emptyReadings(),
@@ -69,7 +97,7 @@ const snapshot: ResidentReading = {
     status: 'ready',
     sampledAtMs: 1,
     value: {
-      schemaVersion: 3,
+      schemaVersion: 5,
       sampledAtMs: 1,
       memory,
       processes: {
@@ -84,6 +112,7 @@ const snapshot: ResidentReading = {
             iconPath: '/Browser.app',
             isBundle: true,
             canQuit: true,
+            canForceQuit: true,
           },
         ],
         readableProcessCount: 3,
@@ -119,11 +148,12 @@ function render(
     },
   });
   wrappers.push(wrapper);
-  return { wrapper, store: useTrayPanelStore(pinia) };
+  return { wrapper, pinia, store: useTrayPanelStore(pinia) };
 }
 
 describe('monitoring panel interactions', () => {
   beforeEach(() => {
+    vi.mocked(OperatingSystemService.isWindows).mockReturnValue(false);
     vi.clearAllMocks();
     vi.mocked(OperatingSystemService.isLinux).mockReturnValue(false);
     vi.mocked(FileIconService.peek).mockReturnValue('cached');
@@ -133,14 +163,38 @@ describe('monitoring panel interactions', () => {
       handler(true);
       return vi.fn<() => void>();
     });
-    vi.mocked(ResidentService.onPanelMetric).mockResolvedValue(vi.fn());
-    vi.mocked(ResidentService.panelMetric).mockResolvedValue('memory');
-    vi.mocked(ResidentService.selectMetric).mockResolvedValue();
+    vi.mocked(ResidentService.onPanelPage).mockResolvedValue(vi.fn());
+    vi.mocked(ResidentService.panelPage).mockResolvedValue('memory');
+    vi.mocked(ResidentService.selectPanelPage).mockResolvedValue();
     vi.mocked(ResidentService.reading).mockResolvedValue(snapshot);
   });
   afterEach(() => {
     wrappers.splice(0).forEach(wrapper => wrapper.unmount());
     vi.useRealTimers();
+  });
+
+  it('loads Windows temperature consent on the initial frame without a visibility event', async () => {
+    vi.mocked(OperatingSystemService.isWindows).mockReturnValue(true);
+    vi.mocked(ResidentService.onPanelVisibility).mockResolvedValueOnce(vi.fn());
+    const preferences = { ...preferencesFixture(), windowsCpuTemperatureEnabled: true };
+    vi.mocked(ResidentService.preferences).mockResolvedValue(preferences);
+    const { wrapper, pinia } = render();
+    await flushPromises();
+    expect(ResidentService.preferences).toHaveBeenCalledOnce();
+    expect(useResidentSettingsStore(pinia).preferences?.windowsCpuTemperatureEnabled).toBe(true);
+    expect(wrapper.text()).not.toContain('windowsMonitoring.collectionOff');
+  });
+
+  it('opens display configuration directly from the disabled temperature hint', async () => {
+    vi.mocked(OperatingSystemService.isWindows).mockReturnValue(true);
+    vi.mocked(ResidentService.preferences).mockResolvedValue(preferencesFixture());
+    vi.mocked(ResidentService.panelPage).mockResolvedValue('cpu');
+    const { wrapper, pinia } = render();
+    await flushPromises();
+    useWindowsMonitoringStore(pinia).observation = { state: 'ready', driverAvailable: true, serviceInstalled: true };
+    await flushPromises();
+    await wrapper.get('.temperature-placeholder button').trigger('click');
+    expect(ResidentService.openMain).toHaveBeenCalledWith('displaySettings');
   });
 
   it.each([enUS, zhCN, zhTW, jaJP, koKR, trTR, ptBR])(
@@ -177,7 +231,7 @@ describe('monitoring panel interactions', () => {
   it.each([enUS, zhCN, zhTW, jaJP, koKR, trTR, ptBR])(
     'shows live CPU rows with compact headers and stable expanded identity',
     async messages => {
-      vi.mocked(ResidentService.panelMetric).mockResolvedValue('cpu');
+      vi.mocked(ResidentService.panelPage).mockResolvedValue('cpu');
       const { wrapper, store } = render(TrayPanelPage, {}, false, messages);
       await flushPromises();
       expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe('metric-tab-cpu');
@@ -237,7 +291,7 @@ describe('monitoring panel interactions', () => {
   it.each([enUS, zhCN, zhTW, jaJP, koKR, trTR, ptBR])(
     'renders multicore CPU values and distinct processes',
     async messages => {
-      vi.mocked(ResidentService.panelMetric).mockResolvedValue('cpu');
+      vi.mocked(ResidentService.panelPage).mockResolvedValue('cpu');
       const { wrapper, store } = render(TrayPanelPage, {}, false, messages);
       await flushPromises();
       const app = snapshot.memory.value!.processes!.applications[0]!;
@@ -250,8 +304,24 @@ describe('monitoring panel interactions', () => {
           value: {
             usageScale: 'singleCore',
             applications: [
-              { ...app, id: 'cpu:123:1', name: 'Win11', pid: 123, canQuit: false, usedPercent: 255.7 },
-              { ...app, id: 'cpu:456:1', name: 'Ubuntu', pid: 456, canQuit: false, usedPercent: 10.0 },
+              {
+                ...app,
+                id: 'cpu:123:1',
+                name: 'Win11',
+                pid: 123,
+                canQuit: false,
+                canForceQuit: false,
+                usedPercent: 255.7,
+              },
+              {
+                ...app,
+                id: 'cpu:456:1',
+                name: 'Ubuntu',
+                pid: 456,
+                canQuit: false,
+                canForceQuit: false,
+                usedPercent: 10.0,
+              },
             ],
             readableProcessCount: 2,
             omittedProcessCount: 1,
@@ -271,7 +341,7 @@ describe('monitoring panel interactions', () => {
   );
 
   it('shows a cached CPU ranking immediately when returning from memory or reopening', async () => {
-    vi.mocked(ResidentService.panelMetric).mockResolvedValue('cpu');
+    vi.mocked(ResidentService.panelPage).mockResolvedValue('cpu');
     const cached = {
       ...snapshot,
       cpuProcesses: {
@@ -292,8 +362,8 @@ describe('monitoring panel interactions', () => {
     await wrapper.get('#metric-tab-memory').trigger('click');
     expect(wrapper.get('.detail-summary').classes()).toContain('memory-overview');
     await wrapper.get('#metric-tab-cpu').trigger('click');
-    expect(wrapper.get('.detail-summary').classes()).toContain('resource-overview');
-    expect(wrapper.find('.detail-summary .cpu-scope').exists()).toBe(false);
+    expect(wrapper.get('.cpu-summary').classes()).toContain('resource-overview');
+    expect(wrapper.find('.cpu-summary .cpu-scope').exists()).toBe(false);
     expect(wrapper.find('.list-empty').exists()).toBe(false);
     const visibility = vi.mocked(ResidentService.onPanelVisibility).mock.calls[0]![0];
     visibility(false);
@@ -306,7 +376,7 @@ describe('monitoring panel interactions', () => {
   it.each([enUS, zhCN, zhTW, jaJP, koKR, trTR, ptBR])(
     'keeps CPU history visible during recovery and tab changes',
     async messages => {
-      vi.mocked(ResidentService.panelMetric).mockResolvedValue('cpu');
+      vi.mocked(ResidentService.panelPage).mockResolvedValue('cpu');
       const { wrapper, store } = render(TrayPanelPage, {}, false, messages);
       await flushPromises();
       for (const status of ['loading', 'stale', 'failed'] as const) {
@@ -329,7 +399,10 @@ describe('monitoring panel interactions', () => {
         await wrapper.get('#metric-tab-cpu').trigger('click');
         expect(wrapper.get('.application-row strong').text()).toBe('12.3%');
         expect(wrapper.find('.list-empty').exists()).toBe(false);
-        expect(wrapper.get('.coverage-note').text()).toContain(messages.monitoring.previousSample);
+        if (status === 'failed')
+          expect(wrapper.get('.sort-columns .reading-error').text()).toContain(messages.systemStatus.failed);
+        else expect(wrapper.find('.sort-columns .reading-error').exists()).toBe(false);
+        expect(wrapper.find('.coverage-note').exists()).toBe(false);
       }
       store.accept({
         ...store.reading,
@@ -344,10 +417,11 @@ describe('monitoring panel interactions', () => {
 
   it('stops overview animation on native hide even when the document stays visible', async () => {
     vi.mocked(ResidentService.onPanelVisibility).mockResolvedValueOnce(vi.fn());
-    vi.mocked(ResidentService.panelMetric).mockResolvedValue('network');
+    vi.mocked(ResidentService.panelPage).mockResolvedValue('network');
     const { wrapper } = render();
     await flushPromises();
-    expect(wrapper.findAllComponents(ResourceOverview)).toHaveLength(4);
+    await wrapper.get('#metric-tab-overview').trigger('click');
+    expect(wrapper.findAllComponents(ResourceOverview)).toHaveLength(5);
     const visibility = vi.mocked(ResidentService.onPanelVisibility).mock.calls[0]![0];
     expect(wrapper.findAllComponents(ResourceOverview).every(card => card.props('active') === false)).toBe(true);
     visibility(true);
@@ -357,6 +431,41 @@ describe('monitoring panel interactions', () => {
     await flushPromises();
     expect(wrapper.findAllComponents(ResourceOverview).every(card => card.props('active') === false)).toBe(true);
   });
+
+  it.each(['network', 'memory'] as const)(
+    'closes pressure hints on native hide and reopens them only on a new hover in %s',
+    async metric => {
+      vi.mocked(ResidentService.panelPage).mockResolvedValue(metric);
+      vi.mocked(ResidentService.reading).mockResolvedValue({
+        ...snapshot,
+        memory: {
+          ...snapshot.memory,
+          value: { ...snapshot.memory.value!, memory: { ...memory, pressure: 'normal' } },
+        },
+      });
+      const { wrapper } = render(TrayPanelPage, {}, false, enUS);
+      await flushPromises();
+      if (metric === 'network') await wrapper.get('#metric-tab-overview').trigger('click');
+      const visibility = vi.mocked(ResidentService.onPanelVisibility).mock.calls[0]![0];
+      await wrapper.get('.memory-pressure').trigger('pointermove', { pointerType: 'mouse' });
+      await vi.waitFor(() =>
+        expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(enUS.monitoring.pressure.normalHint)
+      );
+      visibility(false);
+      await flushPromises();
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+      await wrapper.get('.memory-pressure').trigger('pointermove', { pointerType: 'mouse' });
+      await new Promise(resolve => setTimeout(resolve, 350));
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+      visibility(true);
+      await flushPromises();
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+      await wrapper.get('.memory-pressure').trigger('pointermove', { pointerType: 'mouse' });
+      await vi.waitFor(() =>
+        expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(enUS.monitoring.pressure.normalHint)
+      );
+    }
+  );
 
   it('renders cached rows when shown before native focus arrives', async () => {
     vi.mocked(ResidentService.onPanelVisibility).mockResolvedValueOnce(vi.fn());
@@ -370,47 +479,145 @@ describe('monitoring panel interactions', () => {
     expect(wrapper.find('.application-row').exists()).toBe(true);
   });
 
-  it('moves keyboard focus with the selected resource tab', async () => {
+  it('moves keyboard focus through disk, network, and power before returning to overview', async () => {
     const { wrapper, store } = render();
     await flushPromises();
-    expect(wrapper.get('[role="tabpanel"]').attributes('id')).toBe(
-      wrapper.get('#metric-tab-memory').attributes('aria-controls')
-    );
     expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe('metric-tab-memory');
     await wrapper.get('#metric-tab-memory').trigger('keydown', { key: 'ArrowRight' });
-    expect(wrapper.findAll('[role=tab]')).toHaveLength(3);
-    expect(wrapper.findAll('.resource-overview')).toHaveLength(4);
-    expect(store.selectedMetric).toBe('network');
+    expect(wrapper.findAll('[role=tab]')).toHaveLength(7);
+    expect(store.selectedPage).toBe('disk');
+    expect(document.activeElement?.id).toBe('metric-tab-disk');
+    expect(wrapper.find('.disk-health').exists()).toBe(true);
+    await wrapper.get('#metric-tab-disk').trigger('keydown', { key: 'ArrowRight' });
+    expect(store.selectedPage).toBe('network');
+    expect(wrapper.find('.network-details').exists()).toBe(true);
+    await wrapper.get('#metric-tab-network').trigger('keydown', { key: 'ArrowRight' });
+    expect(store.selectedPage).toBe('power');
+    expect(document.activeElement?.id).toBe('metric-tab-power');
+    expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe('metric-tab-power');
+    await wrapper.get('#metric-tab-power').trigger('keydown', { key: 'ArrowRight' });
     expect(document.activeElement?.id).toBe('metric-tab-overview');
-    expect(ResidentService.selectMetric).toHaveBeenCalledWith('network');
+    expect(wrapper.findAll('.resource-overview')).toHaveLength(5);
+    expect(ResidentService.selectPanelPage).toHaveBeenCalledWith('overview');
     expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe('metric-tab-overview');
+    const visibility = vi.mocked(ResidentService.onPanelVisibility).mock.calls[0]![0];
+    visibility(false);
+    visibility(true);
+    await flushPromises();
+    expect(wrapper.get('#metric-tab-overview').attributes('aria-selected')).toBe('true');
+  });
+
+  it('restores power selection without scrolling the navigation', async () => {
+    vi.mocked(ResidentService.panelPage).mockResolvedValue('power');
+    const { wrapper } = render();
+    const scrollIntoView = vi.fn();
+    wrapper.get('#metric-tab-power').element.scrollIntoView = scrollIntoView;
+    await flushPromises();
+    expect(wrapper.get('#metric-tab-power').attributes('aria-selected')).toBe('true');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['en-US', enUS],
+    ['zh-CN', zhCN],
+    ['zh-TW', zhTW],
+    ['ja-JP', jaJP],
+    ['ko-KR', koKR],
+    ['tr-TR', trTR],
+    ['pt-BR', ptBR],
+    ['ru-RU', ruRU],
+    ['de-DE', deDE],
+    ['fr-FR', frFR],
+    ['es-ES', esES],
+  ] as const)('keeps compact navigation and full accessible names in %s', async (_locale, messages) => {
+    const { wrapper } = render(TrayPanelPage, {}, false, messages);
+    await flushPromises();
+    const fullNames = { ...messages.systemStatus, power: messages.power.title };
+    for (const page of ['overview', 'cpu', 'gpu', 'memory', 'disk', 'network', 'power'] as const) {
+      const tab = wrapper.get(`#metric-tab-${page}`);
+      expect(tab.text()).toBe(page === 'cpu' ? messages.systemStatus.cpuShort : fullNames[page]);
+      expect(tab.attributes('aria-label')).toBe(fullNames[page]);
+      await tab.trigger('click');
+      expect(tab.attributes('aria-selected')).toBe('true');
+      expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe(`metric-tab-${page}`);
+    }
+  });
+
+  it.each([false, true])('hides power on a confirmed batteryless device (Windows=%s)', async windows => {
+    vi.mocked(OperatingSystemService.isWindows).mockReturnValue(windows);
+    vi.mocked(ResidentService.preferences).mockResolvedValue(preferencesFixture());
+    vi.mocked(ResidentService.reading).mockResolvedValue({ ...snapshot, batteryPresent: false });
+    const { wrapper, store } = render();
+    await flushPromises();
+    expect(wrapper.find('#metric-tab-power').exists()).toBe(false);
+    expect(wrapper.find('.power-details').exists()).toBe(false);
+    expect(store.selectedPage).toBe('memory');
+    await wrapper.get('#metric-tab-network').trigger('click');
+    await wrapper.get('#metric-tab-network').trigger('keydown', { key: 'ArrowRight' });
+    expect(store.selectedPage).toBe('overview');
+    expect(document.activeElement?.id).toBe('metric-tab-overview');
+  });
+
+  it('leaves power and restores focus when battery absence is learned, without returning on recovery', async () => {
+    const { wrapper, store } = render();
+    await flushPromises();
+    expect(wrapper.find('#metric-tab-power').exists()).toBe(true);
+    await wrapper.get('#metric-tab-power').trigger('click');
+    (wrapper.get('#metric-tab-power').element as HTMLElement).focus();
+    store.accept({ ...snapshot, revision: 2, batteryPresent: false });
+    await flushPromises();
+    expect(wrapper.find('#metric-tab-power').exists()).toBe(false);
+    expect(wrapper.find('.power-details').exists()).toBe(false);
+    expect(store.selectedPage).toBe('cpu');
+    expect(ResidentService.selectPanelPage).toHaveBeenLastCalledWith('cpu');
+    expect(document.activeElement?.id).toBe('metric-tab-cpu');
+    store.accept({ ...snapshot, revision: 3, batteryPresent: true });
+    await flushPromises();
+    expect(wrapper.find('#metric-tab-power').exists()).toBe(true);
+    expect(store.selectedPage).toBe('cpu');
+  });
+
+  it('redirects late restored and native power selections when battery absence is already known', async () => {
+    let finish!: (page: 'power') => void;
+    vi.mocked(ResidentService.panelPage).mockReturnValue(new Promise(resolve => (finish = resolve)));
+    vi.mocked(ResidentService.reading).mockResolvedValue({ ...snapshot, batteryPresent: false });
+    const { wrapper, store } = render();
+    await flushPromises();
+    finish('power');
+    await flushPromises();
+    expect(store.selectedPage).toBe('cpu');
+    expect(ResidentService.selectPanelPage).toHaveBeenLastCalledWith('cpu');
+    expect(wrapper.find('.power-details').exists()).toBe(false);
+    vi.mocked(ResidentService.onPanelPage).mock.calls[0]![0]('power');
+    await flushPromises();
+    expect(store.selectedPage).toBe('cpu');
+    expect(wrapper.get('#metric-tab-cpu').attributes('aria-selected')).toBe('true');
   });
 
   it('retains the selected memory tab when the prewarmed panel is opened again', async () => {
     const { wrapper, store } = render();
     await flushPromises();
     await wrapper.get('#metric-tab-memory').trigger('click');
-    expect(store.selectedMetric).toBe('memory');
+    expect(store.selectedPage).toBe('memory');
     const visibility = vi.mocked(ResidentService.onPanelVisibility).mock.calls[0]![0];
     visibility(true);
     await flushPromises();
     expect(wrapper.get('#metric-tab-memory').attributes('aria-selected')).toBe('true');
-    expect(store.selectedMetric).toBe('memory');
+    expect(store.selectedPage).toBe('memory');
   });
 
   it('keeps a newer native selection when the initial query arrives late', async () => {
     let finish!: (metric: 'memory') => void;
-    vi.mocked(ResidentService.panelMetric).mockReturnValue(
+    vi.mocked(ResidentService.panelPage).mockReturnValue(
       new Promise(resolve => {
         finish = resolve;
       })
     );
     const { store } = render();
     await flushPromises();
-    vi.mocked(ResidentService.onPanelMetric).mock.calls[0]![0]('disk');
+    vi.mocked(ResidentService.onPanelPage).mock.calls[0]![0]('disk');
     finish('memory');
     await flushPromises();
-    expect(store.selectedMetric).toBe('disk');
+    expect(store.selectedPage).toBe('disk');
   });
 
   it('shows release feedback for three seconds after loading ends, then restores the action', async () => {
@@ -440,6 +647,17 @@ describe('monitoring panel interactions', () => {
     expect(wrapper.find('.memory-overview').exists()).toBe(true);
     expect(wrapper.find('.release-button').exists()).toBe(false);
     expect(wrapper.find('.release-settings-entry').exists()).toBe(false);
+  });
+
+  it('hides the unsampled Linux CPU temperature instead of showing a permanent loading card', async () => {
+    vi.mocked(OperatingSystemService.isLinux).mockReturnValue(true);
+    vi.mocked(ResidentService.panelPage).mockResolvedValue('cpu');
+    const { wrapper } = render();
+    await flushPromises();
+
+    expect(wrapper.find('.cpu-summary').exists()).toBe(true);
+    expect(wrapper.find('.temperature-details').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('cpuTemperature.label');
   });
 
   it('cancels the old feedback timeout when another release starts', async () => {
@@ -627,6 +845,61 @@ describe('monitoring panel interactions', () => {
 });
 
 describe('memory presentation', () => {
+  it.each(['normal', 'warning', 'critical', 'unavailable'] as const)(
+    'shows native %s pressure independently of usage and retains existing controls',
+    pressure => {
+      const { wrapper } = render(MemoryOverview, { memory: { ...memory, usedPercent: 88, pressure } }, false, enUS);
+      expect(wrapper.get('.memory-pressure').attributes('data-pressure')).toBe(pressure);
+      expect(wrapper.get('.memory-pressure').attributes('aria-label')).toBe(enUS.monitoring.pressure[pressure]);
+      expect(wrapper.get('.memory-percent').text()).toBe('88%');
+      expect(wrapper.find('.release-button').exists()).toBe(true);
+      expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('88');
+    }
+  );
+
+  it('opens the native pressure explanation and closes it when pressure changes', async () => {
+    const { wrapper } = render(MemoryOverview, { memory: { ...memory, pressure: 'normal' } }, false, enUS);
+    await wrapper.get('.memory-pressure').trigger('pointermove', { pointerType: 'mouse' });
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(enUS.monitoring.pressure.normalHint)
+    );
+    await wrapper.setProps({ memory: { ...memory, pressure: 'unavailable' } });
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull());
+    expect(wrapper.get('.memory-pressure').attributes('data-pressure')).toBe('unavailable');
+  });
+
+  it('keeps the last known pressure while refreshing and marks actual failures', async () => {
+    const { wrapper } = render(MemoryOverview, { memory }, false, enUS);
+    expect(wrapper.find('.memory-pressure').exists()).toBe(false);
+    await wrapper.setProps({ memory: { ...memory, pressure: 'normal' }, status: 'stale' });
+    expect(wrapper.get('.memory-pressure').attributes('data-pressure')).toBe('normal');
+    expect(wrapper.get('.memory-pressure').text()).toContain(enUS.monitoring.pressure.normal);
+    await wrapper.setProps({ status: 'failed' });
+    expect(wrapper.get('.memory-pressure').attributes('data-pressure')).toBe('stale');
+    await wrapper.setProps({ status: 'ready' });
+    expect(wrapper.get('.memory-pressure').attributes('data-pressure')).toBe('normal');
+  });
+
+  it.each([enUS, zhCN, zhTW, jaJP, koKR, ptBR, trTR, ruRU])('localizes every pressure state and hint', messages => {
+    for (const pressure of ['normal', 'warning', 'critical', 'unavailable', 'stale'] as const) {
+      const { wrapper } = render(
+        MemoryOverview,
+        {
+          memory: { ...memory, pressure: pressure === 'stale' ? 'normal' : pressure },
+          status: pressure === 'stale' ? 'failed' : 'ready',
+        },
+        false,
+        messages
+      );
+      expect(wrapper.get('.memory-pressure').text()).toContain(messages.monitoring.pressure[pressure]);
+      const lines = messages.monitoring.pressure[`${pressure}Hint`].split('\n');
+      expect(lines).toHaveLength(2);
+      for (const line of lines) {
+        expect(line.length).toBeGreaterThan(0);
+        expect(line).not.toMatch(/[.!?。！？：:;；，,]$/);
+      }
+    }
+  });
   it('keeps details behind the memory options menu with an accessible usage meter', async () => {
     const { wrapper } = render(MemoryOverview, { memory });
     expect(wrapper.text()).not.toContain('60 B');
@@ -649,6 +922,7 @@ describe('memory presentation', () => {
       iconPath: null,
       isBundle: false,
       canQuit: false,
+      canForceQuit: false,
     }));
     const { wrapper } = render(ApplicationList, {
       summary: { applications, readableProcessCount: 24, omittedProcessCount: 0 },
@@ -668,7 +942,7 @@ describe('memory presentation', () => {
     });
     expect(wrapper.get('.resource-share').attributes('style')).toContain('width: 0%');
   });
-  it('keeps expanded details stationary and marks missing rows unavailable', async () => {
+  it('keeps live expanded details stationary and removes absent memory rows after a fresh sample', async () => {
     const first = snapshot.memory.value!.processes!.applications[0]!;
     const second = { ...first, id: 'second', name: 'Second', iconPath: null, canQuit: false };
     const summary = { applications: [first, second], readableProcessCount: 4, omittedProcessCount: 0 };
@@ -683,7 +957,27 @@ describe('memory presentation', () => {
     expect(wrapper.get('.application-details').text()).toContain('monitoring.locationUnavailable');
     expect(wrapper.find('.reveal-button').exists()).toBe(false);
     await wrapper.setProps({ summary: { ...summary, applications: [first] } });
-    expect(wrapper.get('.application-details').text()).toContain('monitoring.applicationUnavailable');
+    expect(wrapper.find('.application-details').exists()).toBe(false);
+    expect(wrapper.findAll('.application-row')).toHaveLength(1);
+    expect(wrapper.text()).not.toContain('Second');
+    const newcomer = { ...first, id: 'newcomer', name: 'Newcomer', usedBytes: 500 };
+    await wrapper.setProps({ summary: { ...summary, applications: [first, newcomer] } });
+    expect(wrapper.text()).toContain('Newcomer');
+  });
+
+  it('does not remove expanded memory rows when a sample fails or the memory value is unreadable', async () => {
+    const summary = snapshot.memory.value!.processes!;
+    const { wrapper } = render(ApplicationList, { summary });
+    await wrapper.get('.application-row').trigger('click');
+    await wrapper.setProps({ status: 'failed', summary: { ...summary, applications: [] } });
+    expect(wrapper.find('.application-details').exists()).toBe(true);
+    await wrapper.setProps({
+      status: 'ready',
+      summary: { ...summary, applications: [{ ...summary.applications[0]!, usedBytes: null }] },
+    });
+    expect(wrapper.find('.application-details').exists()).toBe(true);
+    await wrapper.setProps({ summary: { ...summary, applications: [] } });
+    expect(wrapper.find('.application-row').exists()).toBe(false);
   });
 
   it('reveals the selected image through the shared adapter and keeps errors local and retryable', async () => {
@@ -743,8 +1037,95 @@ describe('memory presentation', () => {
     expect(wrapper.find('.application-details > [role="status"]').exists()).toBe(false);
     expect(wrapper.findAll('li')).toHaveLength(1);
     await wrapper.setProps({ summary: { applications: [], readableProcessCount: 0, omittedProcessCount: 0 } });
-    expect(wrapper.find('li').exists()).toBe(true);
-    expect(wrapper.get('.quit-application-button').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('li').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Request sent');
+  });
+
+  it('retains a pending quit through an early empty sample and removes the row when the request settles', async () => {
+    let finish!: (status: 'requested') => void;
+    vi.mocked(ResidentService.quitApplication).mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
+    const { wrapper } = render(ApplicationList, { summary: snapshot.memory.value!.processes }, false, enUS);
+    await wrapper.get('.application-row').trigger('click');
+    await wrapper.get('.quit-application-button').trigger('click');
+    await wrapper.setProps({ summary: { applications: [], readableProcessCount: 0, omittedProcessCount: 0 } });
+    expect(wrapper.get('.quit-application-button').attributes('aria-busy')).toBe('true');
+    finish('requested');
+    await flushPromises();
+    expect(wrapper.find('.application-row').exists()).toBe(false);
+  });
+
+  it.each(['quit', 'force'] as const)(
+    'clears the %s retention marker when the panel hides during IPC',
+    async action => {
+      let finish!: () => void;
+      if (action === 'quit') {
+        vi.mocked(ResidentService.quitApplication).mockReturnValueOnce(
+          new Promise(resolve => (finish = () => resolve('requested')))
+        );
+      } else {
+        vi.mocked(ResidentService.forceQuitApplication).mockReturnValueOnce(
+          new Promise(resolve => {
+            finish = () =>
+              resolve({
+                schemaVersion: 1,
+                operationId: 'operation',
+                status: 'completed',
+                matchedProcessCount: 1,
+                requestedProcessCount: 1,
+                remainingProcesses: [],
+              });
+          })
+        );
+      }
+      const summary = snapshot.memory.value!.processes!;
+      const { wrapper } = render(ApplicationList, { summary });
+      await wrapper.get('.application-row').trigger('click');
+      if (action === 'quit') await wrapper.get('.quit-application-button').trigger('click');
+      else {
+        await wrapper.get('.quit-options-button').trigger('keydown', { key: 'ArrowDown' });
+        await flushPromises();
+        wrapper.getComponent(DropdownMenuItem).vm.$emit('select', new Event('select'));
+        await flushPromises();
+        wrapper.getComponent(MdConfirmDialog).vm.$emit('confirm');
+        await flushPromises();
+      }
+      await wrapper.setProps({ active: false, summary: { ...summary, applications: [] } });
+      expect(wrapper.findComponent(ApplicationRow).exists()).toBe(false);
+      finish();
+      await flushPromises();
+      await wrapper.setProps({ active: true, summary });
+      await flushPromises();
+      await wrapper.get('.application-row').trigger('click');
+      await wrapper.setProps({ summary: { ...summary, applications: [] } });
+      expect(wrapper.find('.application-row').exists()).toBe(false);
+    }
+  );
+
+  it('keeps a force confirmation busy until Core settles even when a sample no longer contains its target', async () => {
+    let finish!: (result: Awaited<ReturnType<typeof ResidentService.forceQuitApplication>>) => void;
+    vi.mocked(ResidentService.forceQuitApplication).mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
+    const summary = snapshot.memory.value!.processes!;
+    const { wrapper } = render(ApplicationList, { summary }, false, enUS);
+    await wrapper.get('.application-row').trigger('click');
+    await wrapper.get('.quit-options-button').trigger('keydown', { key: 'ArrowDown' });
+    await flushPromises();
+    wrapper.getComponent(DropdownMenuItem).vm.$emit('select', new Event('select'));
+    await flushPromises();
+    wrapper.getComponent(MdConfirmDialog).vm.$emit('confirm');
+    await flushPromises();
+    await wrapper.setProps({ summary: { ...summary, applications: [] } });
+    expect(wrapper.getComponent(MdConfirmDialog).props('busy')).toBe(true);
+    finish({
+      schemaVersion: 1,
+      operationId: 'operation',
+      status: 'completed',
+      matchedProcessCount: 1,
+      requestedProcessCount: 1,
+      remainingProcesses: [],
+    });
+    await flushPromises();
+    expect(wrapper.find('.application-row').exists()).toBe(false);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('keeps rejected quit requests retryable and hides the action for ineligible rows', async () => {
@@ -760,9 +1141,115 @@ describe('memory presentation', () => {
     await wrapper.get('.quit-application-button').trigger('click');
     await flushPromises();
     expect(wrapper.get('[role="status"]').text()).toBe('monitoring.quitButtonUnsupported');
-    await wrapper.setProps({ summary: { ...summary, applications: [{ ...summary.applications[0], canQuit: false }] } });
+    await wrapper.setProps({
+      summary: { ...summary, applications: [{ ...summary.applications[0], canQuit: false, canForceQuit: false }] },
+    });
     expect(wrapper.find('.quit-application-button').exists()).toBe(false);
   });
+
+  async function forceDialog(messages = enUS) {
+    const application = snapshot.memory.value!.processes!.applications[0]!;
+    const { wrapper } = render(ApplicationRow, { application, expanded: true, share: 20 }, false, messages);
+    await wrapper.get('.quit-options-button').trigger('click');
+    await wrapper.get('.quit-options-button').trigger('keydown', { key: 'ArrowDown' });
+    await flushPromises();
+    wrapper.getComponent(DropdownMenuItem).vm.$emit('select', new Event('select'));
+    await flushPromises();
+    return { wrapper, application, dialog: wrapper.getComponent(MdConfirmDialog) };
+  }
+
+  it.each([enUS, zhCN, zhTW, jaJP, koKR, trTR, ptBR, ruRU, deDE, frFR, esES])(
+    'requires explicit confirmation and makes cancel side-effect free in every locale',
+    async messages => {
+      const { dialog } = await forceDialog(messages);
+      expect(dialog.props('title')).toContain('Browser');
+      expect(dialog.props('description')).toBe(messages.monitoring.forceQuitDescription);
+      expect(dialog.props('confirmVariant')).toBe('destructive');
+      expect(ResidentService.forceQuitApplication).not.toHaveBeenCalled();
+      const buttons = new DOMWrapper(document.querySelector('[role="dialog"]')!).findAll('button');
+      await buttons.find(button => button.text() === messages.common.cancel)!.trigger('click');
+      await flushPromises();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(ResidentService.forceQuitApplication).not.toHaveBeenCalled();
+    }
+  );
+
+  it('submits only once while force quit is pending and reports remaining processes', async () => {
+    let finish!: (result: Awaited<ReturnType<typeof ResidentService.forceQuitApplication>>) => void;
+    vi.mocked(ResidentService.forceQuitApplication).mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
+    const { wrapper, dialog } = await forceDialog();
+    dialog.vm.$emit('confirm');
+    await flushPromises();
+    expect(dialog.props('busy')).toBe(true);
+    dialog.vm.$emit('confirm');
+    dialog.vm.$emit('update:open', false);
+    await flushPromises();
+    expect(wrapper.findComponent(MdConfirmDialog).exists()).toBe(true);
+    expect(ResidentService.forceQuitApplication).toHaveBeenCalledOnce();
+    expect(ResidentService.forceQuitApplication).toHaveBeenCalledWith('browser');
+    expect(ResidentService.quitApplication).not.toHaveBeenCalled();
+    finish({
+      schemaVersion: 1,
+      operationId: 'operation',
+      status: 'stillRunning',
+      matchedProcessCount: 3,
+      requestedProcessCount: 2,
+      remainingProcesses: ['Browser'],
+    });
+    await flushPromises();
+    expect(wrapper.findComponent(MdConfirmDialog).exists()).toBe(false);
+    expect(wrapper.get('.force-quit-result[role="alert"]').text()).toBe(enUS.monitoring.forceQuitStillRunning);
+  });
+
+  it('never executes a confirmation after its target changes or the panel becomes inactive', async () => {
+    const { wrapper, dialog, application } = await forceDialog();
+    await wrapper.setProps({ application: { ...application, id: 'different-app' } });
+    dialog.vm.$emit('confirm');
+    await flushPromises();
+    expect(ResidentService.forceQuitApplication).not.toHaveBeenCalled();
+    expect(wrapper.findComponent(MdConfirmDialog).exists()).toBe(false);
+    await wrapper.setProps({ application });
+    await wrapper.get('.quit-options-button').trigger('keydown', { key: 'ArrowDown' });
+    await flushPromises();
+    wrapper.getComponent(DropdownMenuItem).vm.$emit('select', new Event('select'));
+    await flushPromises();
+    await wrapper.setProps({ active: false });
+    expect(wrapper.findComponent(MdConfirmDialog).exists()).toBe(false);
+    expect(ResidentService.forceQuitApplication).not.toHaveBeenCalled();
+  });
+
+  it.each(['completed', 'blocked', 'unavailable', 'failed'] as const)(
+    'shows force quit outcome %s without escalating normal quit',
+    async status => {
+      if (status === 'failed')
+        vi.mocked(ResidentService.forceQuitApplication).mockRejectedValueOnce(new Error('native error'));
+      else
+        vi.mocked(ResidentService.forceQuitApplication).mockResolvedValueOnce({
+          schemaVersion: 1,
+          operationId: 'operation',
+          status,
+          matchedProcessCount: 1,
+          requestedProcessCount: 1,
+          remainingProcesses: [],
+        });
+      const { wrapper, dialog } = await forceDialog();
+      dialog.vm.$emit('confirm');
+      await flushPromises();
+      expect(wrapper.findComponent(MdConfirmDialog).exists()).toBe(false);
+      expect(wrapper.get('.force-quit-result').text()).not.toContain('monitoring.');
+      if (status === 'completed') {
+        await wrapper.setProps({ available: false });
+        expect(wrapper.text()).toContain(enUS.monitoring.forceQuitCompleted);
+        expect(wrapper.text()).not.toContain(enUS.monitoring.applicationUnavailable);
+      }
+      expect(ResidentService.forceQuitApplication).toHaveBeenCalledOnce();
+      expect(ResidentService.quitApplication).not.toHaveBeenCalled();
+    }
+  );
 
   it('distinguishes loading from an empty readable process list', async () => {
     const { wrapper } = render(ApplicationList, { summary: null });

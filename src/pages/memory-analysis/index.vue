@@ -8,10 +8,10 @@ import MdPageShell from '@/components/custom/md-page-shell.vue';
 import MdSpinner from '@/components/custom/md-spinner.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
-import type { MemoryFindingCode, MemoryPressure } from '@/lib/models/memory-analysis';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { consumerShare, memoryFindings } from '@/lib/utils/memory-analysis';
+import type { MemoryFindingCode, MemoryPressure } from '@/lib/models/system-resources/memory-analysis';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { consumerShare, memoryFindings } from '@/lib/utils/system-resources/memory-analysis';
 import { useMemoryAnalysisStore } from '@/stores/memory-analysis-store';
 
 import MdMemoryCategoryBar from './components/md-memory-category-bar.vue';

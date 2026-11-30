@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
 import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
@@ -6,11 +7,10 @@ import MdIcon from '@/components/icons/md-icon.vue';
 import MdMiddleEllipsis from '@/components/custom/md-middle-ellipsis.vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ICON_NAMES, OPERATION_PROGRESS_CLOCK_INTERVAL_MS } from '@/lib/models/ui';
-import type { TraversalProgress } from '@/lib/models/progress';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import * as FormatUtils from '@/lib/utils/format';
-import * as PathUtils from '@/lib/utils/path';
+import { ICON_NAMES, OPERATION_PROGRESS_CLOCK_INTERVAL_MS } from '@/lib/models/presentation/ui';
+import type { TraversalProgress } from '@/lib/models/presentation/progress';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import * as PathUtils from '@/lib/utils/filesystem/path';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -44,14 +44,16 @@ const checkPercent = computed(() => {
   if (!hasDeterminateProgress.value || !props.progress?.totalSteps) return 0;
   return Math.min(100, (props.progress.completedSteps / props.progress.totalSteps) * 100);
 });
-const clockMs = ref(Date.now());
+// Wall-clock corrections, including VM time synchronization, must not count
+// as operation time. Backend elapsed values use the same monotonic contract.
+const clockMs = ref(performance.now());
 const elapsedAnchorMs = ref(0);
 const elapsedAnchorAtMs = ref(clockMs.value);
 let clockTimer: ReturnType<typeof setInterval> | undefined;
 const elapsedMs = computed(() => elapsedAnchorMs.value + Math.max(0, clockMs.value - elapsedAnchorAtMs.value));
 const elapsedSeconds = computed(() => Math.floor(elapsedMs.value / 1000));
 const elapsedText = computed(() =>
-  t('loading.elapsedSeconds', { count: FormatUtils.integer(elapsedSeconds.value) }, elapsedSeconds.value)
+  t('loading.elapsedSeconds', { count: FormatService.integer(elapsedSeconds.value) }, elapsedSeconds.value)
 );
 const currentPath = computed(() =>
   props.progress?.currentPath ? PathUtils.display(props.progress.currentPath) : props.preparingText
@@ -60,9 +62,9 @@ const accessibleProgressSummary = computed(() => {
   const progress = props.progress;
   if (!hasDeterminateProgress.value || !progress?.totalSteps) return props.title;
   return t('loading.accessibleRuleProgress', {
-    completed: FormatUtils.integer(progress.completedSteps),
-    total: FormatUtils.integer(progress.totalSteps),
-    checked: FormatUtils.integer(progress.itemsScanned),
+    completed: FormatService.integer(progress.completedSteps),
+    total: FormatService.integer(progress.totalSteps),
+    checked: FormatService.integer(progress.itemsScanned),
     bytes: ByteSizeService.bytes(progress.bytesScanned),
   });
 });
@@ -71,18 +73,22 @@ watch(
   [() => props.progress?.operationId, () => props.progress?.elapsedMs],
   ([operationId, backendElapsedMs], [previousOperationId]) => {
     const elapsed = backendElapsedMs ?? 0;
-    if (operationId !== previousOperationId || elapsed >= elapsedAnchorMs.value) {
-      elapsedAnchorMs.value = elapsed;
-      elapsedAnchorAtMs.value = Date.now();
-      clockMs.value = elapsedAnchorAtMs.value;
-    }
+    const now = performance.now();
+    // Transport can deliver a progress sample after the local clock has passed
+    // it. Preserve the displayed duration until a different operation starts.
+    elapsedAnchorMs.value =
+      operationId !== previousOperationId
+        ? elapsed
+        : Math.max(elapsed, elapsedAnchorMs.value + Math.max(0, now - elapsedAnchorAtMs.value));
+    elapsedAnchorAtMs.value = now;
+    clockMs.value = now;
   },
   { immediate: true }
 );
 
 onMounted(() => {
   clockTimer = setInterval(() => {
-    clockMs.value = Date.now();
+    clockMs.value = performance.now();
   }, OPERATION_PROGRESS_CLOCK_INTERVAL_MS);
 });
 
@@ -129,7 +135,7 @@ defineEmits<{ cancel: [] }>();
       </span>
       <span>
         <small>{{ itemsLabel || t('loading.checkedItems') }}</small>
-        <strong>{{ FormatUtils.integer(progress.itemsScanned) }}</strong>
+        <strong>{{ FormatService.integer(progress.itemsScanned) }}</strong>
       </span>
       <span>
         <small>{{ bytesLabel || t('loading.traversedData') }}</small>
@@ -143,7 +149,7 @@ defineEmits<{ cancel: [] }>();
     <div v-else-if="showTraversalDetails !== false" class="progress-stats">
       <span>
         <small>{{ itemsLabel || t('loading.checkedItems') }}</small>
-        <strong>{{ FormatUtils.integer(progress?.itemsScanned ?? 0) }}</strong>
+        <strong>{{ FormatService.integer(progress?.itemsScanned ?? 0) }}</strong>
       </span>
       <span>
         <small>{{ bytesLabel || t('loading.traversedData') }}</small>
@@ -152,7 +158,7 @@ defineEmits<{ cancel: [] }>();
       <span>
         <small>{{ t('loading.elapsed') }}</small>
         <strong>
-          {{ t('loading.elapsedSeconds', { count: FormatUtils.integer(elapsedSeconds) }, elapsedSeconds) }}
+          {{ t('loading.elapsedSeconds', { count: FormatService.integer(elapsedSeconds) }, elapsedSeconds) }}
         </strong>
       </span>
     </div>
@@ -175,7 +181,8 @@ defineEmits<{ cancel: [] }>();
 .operation-progress-card {
   width: 100%;
   max-width: 610px;
-  @apply gap-0 border-border bg-card p-7 text-card-foreground shadow-2xl shadow-foreground/10;
+  @apply gap-0 border-border bg-card p-7 text-card-foreground;
+  box-shadow: 0 25px 50px -12px var(--shadow-dialog);
 }
 .progress-heading {
   display: flex;
@@ -199,7 +206,7 @@ defineEmits<{ cancel: [] }>();
 .current-stage {
   display: block;
   overflow: hidden;
-  @apply text-primary;
+  @apply text-primary-text;
   font-size: 12px;
   font-weight: 650;
   text-overflow: ellipsis;
@@ -213,7 +220,7 @@ defineEmits<{ cancel: [] }>();
   flex: none;
   place-items: center;
   border-radius: 50%;
-  @apply text-primary;
+  @apply text-primary-text;
   background: var(--surface-primary-subtle);
 }
 .spinner {
@@ -231,7 +238,8 @@ defineEmits<{ cancel: [] }>();
   align-items: center;
   gap: 13px;
   margin-top: 24px;
-  @apply border border-border bg-muted/55;
+  @apply border bg-muted/55;
+  border-color: var(--border-subtle);
   border-radius: 11px;
   padding: 13px 15px;
 }
@@ -241,7 +249,7 @@ defineEmits<{ cancel: [] }>();
   height: 34px;
   flex: none;
   place-items: center;
-  @apply text-primary;
+  @apply text-muted-foreground;
 }
 .path-content {
   display: flex;
@@ -287,7 +295,7 @@ defineEmits<{ cancel: [] }>();
   height: 100%;
   border-radius: inherit;
   @apply bg-primary;
-  animation: scan-activity 1.35s ease-in-out infinite;
+  animation: scan-activity 1.35s linear infinite;
 }
 .activity-track.determinate span {
   position: relative;
@@ -372,7 +380,6 @@ defineEmits<{ cancel: [] }>();
   0% {
     transform: translateX(-110%);
   }
-  55%,
   100% {
     transform: translateX(310%);
   }

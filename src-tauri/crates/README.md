@@ -24,6 +24,18 @@ Third-party clients use `http_client::default_headers()`; the Tauri updater
 receives these headers at plugin registration for update checks and downloads.
 AI custom headers can override `User-Agent` for their own requests.
 
+First-party update discovery, feedback and public-IP requests opt into
+`http_client::OfficialRequestMetadata::headers()`. The desktop collector owns
+locale, distribution, OS facts and read-only reuse of an existing installation ID;
+Core owns header names, bounded encoding and optional-value validation. Missing
+identity or other telemetry never blocks a request, and the generic HTTP builder
+never acquires this metadata. Feedback retains its existing multipart payload,
+with the same request and installation IDs in its headers. Update discovery does
+not follow redirects. Update downloads keep only the shared user agent because
+package URLs may redirect to a third-party CDN.
+Desktop Mock App tests use the same Windows manifest as the application, including
+Common Controls v6 and `asInvoker`; no machine-wide DLL configuration is required.
+
 ## Scan exclusions
 
 Adapters select per-module scopes and pass an immutable `ScanExclusionOptions`
@@ -58,3 +70,54 @@ example in release mode and supply an isolated fixture directory plus `none`,
 64 MiB duplicates. Alternate baseline and candidate processes over the same
 fixture, discard warmups, and compare repeated measurements with matching result
 counts. Keep fixture data and raw measurements outside tracked source.
+
+## Read-only scan metadata
+
+Initial directory discovery uses `filesystem::metadata::scan_entry_metadata`.
+Windows reuses file facts from directory enumeration instead of opening every
+file again. Directories retain a live no-follow query before descent; Unix retains
+its existing no-follow metadata query. Analysis, initial result assembly, and
+generic duplicate discovery share this primitive. Reopened analysis lists,
+destructive preflight, and content verification must keep
+their live path or handle queries and must not use enumeration snapshots.
+
+Windows file-space measurement retains `GetCompressedFileSizeW` for every file.
+WOF compression can expose ordinary attributes in both directory and live
+metadata, so those flags do not authorize substituting logical length for native
+usage. Directory `AllocationSize` must not be substituted without separately
+validating that change in accounting semantics. Include WOF compression in scan
+regression fixtures; conventional NTFS compression does not cover this case.
+
+The `storage_scan_benchmark` Core example measures an existing read-only fixture
+in `analysis`, `large`, or `duplicates` mode. Set `MANGODISK_BENCHMARK_STATE_ROOT`
+to a separate state directory and build the example in release mode. Preserve
+baseline and candidate executables, run them as the same ordinary user, alternate
+their order, discard warmups, and compare repeated medians together with counts,
+bytes, skipped entries, and result digests. The digest describes returned result
+rows; it is not a proof of every file in a truncated UI projection. Use regression
+tests for safety and full-content correctness. Analysis reports its full traversal
+file count separately as `analysis_files_observed`. Include both a wide tree and one
+large directory; benchmark special files separately. Do not clear OS caches or
+change machine security settings to manufacture a speedup.
+
+Windows analysis fallback can distribute directory work across a bounded worker
+pool. The coordinator owns directory folding, fingerprints, and deterministic
+candidate selection; workers retain native file-space queries. A large selected
+root can split its direct files into batches, with live no-follow checks before
+queued files are measured. Windows ARM64 keeps descendant directories as independent tasks to avoid
+additional queued per-file metadata queries.
+Windows x64 also splits large descendants, which improved the measured NTFS workload. Initial
+result assembly can parallelize uncached direct-file usage queries; reopened lists
+retain live queries. Cancellation disconnects queues and joins workers before
+returning. If worker creation fails before dispatch, analysis uses serial traversal.
+
+For repeatable experiments, `MANGODISK_WINDOWS_ANALYSIS_WORKERS=1..16` overrides
+the analysis fallback's worker count. Invalid values log a warning and use automatic
+selection. Automatic selection keeps HDD, network, removable, and unknown device limits
+conservative. SSD analysis uses up to four workers on ARM64 and twice available
+CPU parallelism capped at sixteen on x64. These are measured workload policies,
+not a claim of universal optimality; generic content-scan limits remain unchanged. This override does not change native NTFS layout,
+large-file scanning, duplicate content checks, or privileged capabilities. Test
+ordinary and elevated execution separately: NTFS layout can have different scope
+and allocation semantics, so its time alone is not an equivalent ordinary-user
+speedup.

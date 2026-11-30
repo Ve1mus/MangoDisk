@@ -5,15 +5,17 @@ import { createI18n } from 'vue-i18n';
 import { expect, it, vi } from 'vitest';
 import Row from './md-application-resource-row.vue';
 import { useMemoryReleaseStore } from '@/stores/memory-release-store';
-import { MemoryReleaseService } from '@/lib/services/memory-release-service';
+import { MemoryReleaseService } from '@/lib/services/system-resources/memory-release-service';
 import en from '@/locales/en-US.json';
 import zhCN from '@/locales/zh-CN.json';
 import zhTW from '@/locales/zh-TW.json';
 import jaJP from '@/locales/ja-JP.json';
 import koKR from '@/locales/ko-KR.json';
-vi.mock('@/lib/services/operating-system-service', () => ({ OperatingSystemService: { isWindows: () => true } }));
-vi.mock('@/lib/services/memory-release-service', () => ({ MemoryReleaseService: { save: vi.fn() } }));
-vi.mock('@/lib/services/byte-size-service', () => ({ ByteSizeService: { memory: (n: number) => `${n} B` } }));
+vi.mock('@/lib/services/settings/operating-system-service', () => ({
+  OperatingSystemService: { isWindows: () => true, isLinux: () => false },
+}));
+vi.mock('@/lib/services/system-resources/memory-release-service', () => ({ MemoryReleaseService: { save: vi.fn() } }));
+vi.mock('@/lib/services/settings/byte-size-service', () => ({ ByteSizeService: { memory: (n: number) => `${n} B` } }));
 it('excludes all matching image processes from the ranking without quitting or removing the row', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -39,6 +41,7 @@ it('excludes all matching image processes from the ranking without quitting or r
         iconPath: 'C:\\Apps\\Code.exe',
         isBundle: false,
         canQuit: true,
+        canForceQuit: true,
       },
       expanded: true,
       share: 100,
@@ -72,6 +75,7 @@ it('expands a CPU application into individual PID readings without app-wide acti
         iconPath: 'C:\\Apps\\Code.exe',
         isBundle: false,
         canQuit: false,
+        canForceQuit: false,
         processes: [
           { pid: 10, startedAt: 1, usedPercent: 2 },
           { pid: 11, startedAt: 1, usedPercent: 1 },
@@ -100,6 +104,7 @@ it('expands a CPU application into individual PID readings without app-wide acti
       iconPath: null,
       isBundle: false,
       canQuit: false,
+      canForceQuit: false,
       locationStatus: 'denied',
     },
   });
@@ -122,6 +127,7 @@ it.each([en, zhCN, zhTW, jaJP, koKR])(
           iconPath: null,
           isBundle: true,
           canQuit: false,
+          canForceQuit: false,
         },
         metric: 'memory',
         expanded: true,

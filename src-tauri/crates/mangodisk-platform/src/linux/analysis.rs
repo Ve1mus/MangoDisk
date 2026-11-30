@@ -3,7 +3,7 @@ use std::{
     os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         mpsc::{self, RecvTimeoutError},
         Arc, Condvar, Mutex,
     },
@@ -11,8 +11,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::analysis_file_candidates::AnalysisFileCandidates;
 use crate::{
-    FastAnalysisQuery, FastAnalysisRecord, FastAnalysisScanError, FastAnalysisSummary, ScanPurpose,
+    FastAnalysisFile, FastAnalysisQuery, FastAnalysisRecord, FastAnalysisScanError,
+    FastAnalysisSummary, ScanOmissionCounts, ScanPurpose,
 };
 
 use super::{directories, volumes, LinuxPlatform};
@@ -20,13 +22,24 @@ use super::{directories, volumes, LinuxPlatform};
 const MAX_DIRECTORY_WORKERS: usize = 4;
 const RESULT_QUEUE_FACTOR: usize = 2;
 const RESULT_POLL_INTERVAL: Duration = Duration::from_millis(40);
+const MAX_OMISSION_LOG_SAMPLES: usize = 16;
+
+enum Omission {
+    PermissionDenied,
+    ReadError,
+    Excluded,
+    LinkOrMount,
+    Other,
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct DirectoryTotals {
     logical_bytes: u64,
     allocated_bytes: u64,
     file_count: u64,
+    direct_file_count: u64,
     skipped_count: u64,
+    omissions: ScanOmissionCounts,
 }
 
 impl DirectoryTotals {
@@ -50,6 +63,7 @@ impl DirectoryTotals {
             .allocated_bytes
             .checked_add(allocated_bytes)
             .ok_or_else(|| platform_error("directory_allocation_overflow"))?;
+        self.direct_file_count += u64::from(allocated_bytes > 0);
         self.file_count = self
             .file_count
             .checked_add(1)
@@ -74,14 +88,30 @@ impl DirectoryTotals {
             .skipped_count
             .checked_add(child.skipped_count)
             .ok_or_else(|| platform_error("directory_skipped_count_overflow"))?;
+        self.omissions.merge(child.omissions);
         Ok(())
     }
 
-    fn skip_entry(&mut self) -> Result<(), FastAnalysisScanError> {
+    fn exclude_entry(&mut self, purpose: ScanPurpose) -> Result<(), FastAnalysisScanError> {
+        // Discovery pruning is not a failure. Analysis additionally reports intentional omissions.
+        if purpose == ScanPurpose::Analysis {
+            self.skip_entry(Omission::Excluded)?;
+        }
+        Ok(())
+    }
+
+    fn skip_entry(&mut self, reason: Omission) -> Result<(), FastAnalysisScanError> {
         self.skipped_count = self
             .skipped_count
             .checked_add(1)
             .ok_or_else(|| platform_error("directory_skipped_count_overflow"))?;
+        match reason {
+            Omission::PermissionDenied => self.omissions.permission_denied += 1,
+            Omission::ReadError => self.omissions.read_errors += 1,
+            Omission::Excluded => self.omissions.excluded += 1,
+            Omission::LinkOrMount => self.omissions.link_or_mount += 1,
+            Omission::Other => self.omissions.other += 1,
+        }
         Ok(())
     }
 }
@@ -99,17 +129,55 @@ struct DirectoryReadResult {
     direct_totals: DirectoryTotals,
     child_directories: Vec<PathBuf>,
     candidates: Vec<PathBuf>,
+    hard_links: Vec<FastAnalysisRecord>,
+    analysis_files: AnalysisFileCandidates,
     entry_count: u64,
 }
 
 #[derive(Clone)]
 struct DirectoryReadPolicy {
+    scan_root: PathBuf,
+    skip_log_budget: Arc<AtomicUsize>,
     name_exclusions: crate::NameExclusions,
     excluded_roots: Arc<[PathBuf]>,
     root_device: u64,
     purpose: ScanPurpose,
     should_prune_directory: fn(&Path) -> bool,
     large_file_minimum_bytes: u64,
+}
+
+impl DirectoryReadPolicy {
+    fn skip_io(
+        &self,
+        totals: &mut DirectoryTotals,
+        path: &Path,
+        stage: &str,
+        error: &io::Error,
+    ) -> Result<(), FastAnalysisScanError> {
+        let (reason, code) = if error.kind() == io::ErrorKind::PermissionDenied {
+            (Omission::PermissionDenied, "permissionDenied")
+        } else {
+            (Omission::ReadError, "readError")
+        };
+        totals.skip_entry(reason)?;
+        if self.purpose == ScanPurpose::Analysis
+            && self
+                .skip_log_budget
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
+                    (count < MAX_OMISSION_LOG_SAMPLES).then_some(count + 1)
+                })
+                .is_ok()
+        {
+            log::warn!(
+                "linux_native_analysis_item_omitted root={} path={} stage={stage} reason={code} native_code={:?} error={} outcome=omitted",
+                crate::diagnostics::text(&self.scan_root.display()),
+                crate::diagnostics::text(&path.display()),
+                error.raw_os_error(),
+                crate::diagnostics::text(error)
+            );
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
@@ -220,6 +288,13 @@ impl<'a> AnalysisCoordinator<'a> {
             result.direct_totals.file_count,
             result.direct_totals.progress_bytes(self.purpose),
         );
+        for record in result.hard_links {
+            (self.consumer)(record).map_err(FastAnalysisScanError::Consumer)?;
+        }
+        for file in result.analysis_files.into_files() {
+            (self.consumer)(FastAnalysisRecord::AnalysisFile(file))
+                .map_err(FastAnalysisScanError::Consumer)?;
+        }
         for candidate in result.candidates {
             emit_candidate(candidate, self.consumer, &mut self.diagnostics)?;
         }
@@ -307,6 +382,8 @@ pub(super) fn analyze_records(
     let task_queue = Arc::new(DirectoryTaskQueue::default());
     let abort = Arc::new(AtomicBool::new(false));
     let policy = DirectoryReadPolicy {
+        scan_root: query.root.to_path_buf(),
+        skip_log_budget: Arc::new(AtomicUsize::new(0)),
         name_exclusions: query.name_exclusions.clone(),
         excluded_roots: Arc::from(query.excluded_roots),
         root_device: root_metadata.dev(),
@@ -427,15 +504,16 @@ fn read_directory(
     check_aborted(abort)?;
     let entries = match fs::read_dir(&task.path) {
         Ok(entries) => entries,
-        Err(_error) if !task.is_root => {
+        Err(error) if !task.is_root => {
+            let mut totals = DirectoryTotals::default();
+            policy.skip_io(&mut totals, &task.path, "open_directory", &error)?;
             return Ok(DirectoryReadResult {
                 task,
-                direct_totals: DirectoryTotals {
-                    skipped_count: 1,
-                    ..DirectoryTotals::default()
-                },
+                direct_totals: totals,
                 child_directories: Vec::new(),
                 candidates: Vec::new(),
+                hard_links: Vec::new(),
+                analysis_files: AnalysisFileCandidates::default(),
                 entry_count: 0,
             });
         }
@@ -444,6 +522,8 @@ fn read_directory(
     let mut totals = DirectoryTotals::default();
     let mut child_directories = Vec::new();
     let mut candidates = Vec::new();
+    let mut hard_links = Vec::new();
+    let mut analysis_files = AnalysisFileCandidates::default();
     let mut entry_count = 0_u64;
     for entry in entries {
         check_aborted(abort)?;
@@ -452,29 +532,30 @@ fn read_directory(
             .ok_or_else(|| platform_error("entry_count_overflow"))?;
         let entry = match entry {
             Ok(entry) => entry,
-            Err(_) => {
-                totals.skip_entry()?;
+            Err(error) => {
+                policy.skip_io(&mut totals, &task.path, "read_directory_entry", &error)?;
                 continue;
             }
         };
         let path = entry.path();
-        // DirEntry::metadata follows links; inspect the directory entry itself so
-        // native traversal cannot count or descend into a symbolic-link target.
-        let metadata = match fs::symlink_metadata(&path) {
+        // On glibc Linux, DirEntry uses a live no-follow query relative to the open directory.
+        // This avoids resolving every ancestor again without following symbolic links.
+        let metadata = match entry.metadata() {
             Ok(metadata) => metadata,
-            Err(_) => {
-                totals.skip_entry()?;
+            Err(error) => {
+                policy.skip_io(&mut totals, &path, "entry_metadata", &error)?;
                 continue;
             }
         };
         if metadata.file_type().is_symlink() || metadata.dev() != policy.root_device {
-            totals.skip_entry()?;
+            totals.skip_entry(Omission::LinkOrMount)?;
             continue;
         }
         if policy
             .name_exclusions
             .matches_entry(&path, metadata.is_dir())
         {
+            totals.exclude_entry(policy.purpose)?;
             continue;
         }
         if metadata.is_dir() {
@@ -483,21 +564,34 @@ fn read_directory(
                 .iter()
                 .any(|excluded| path.starts_with(excluded))
             {
+                totals.exclude_entry(policy.purpose)?;
                 continue;
             }
             if (policy.should_prune_directory)(&path) || should_skip(&path, policy.purpose, true) {
-                totals.skip_entry()?;
+                totals.skip_entry(Omission::Excluded)?;
                 continue;
             }
             child_directories.push(path);
         } else if metadata.is_file() {
             if should_skip(&path, policy.purpose, false) {
-                totals.skip_entry()?;
+                totals.skip_entry(Omission::Excluded)?;
                 continue;
             }
             let logical_bytes = metadata.len();
             let allocated_bytes = metadata.blocks().saturating_mul(512);
             totals.add_file(logical_bytes, allocated_bytes)?;
+            if policy.purpose == ScanPurpose::Analysis && metadata.nlink() > 1 {
+                hard_links.push(FastAnalysisRecord::HardLinkedFile {
+                    path: path.clone(),
+                    identity: crate::PhysicalFileIdentity {
+                        volume: metadata.dev(),
+                        index: metadata.ino(),
+                    },
+                    logical_bytes,
+                    allocated_bytes,
+                    modified_at_ms: None,
+                });
+            }
             let candidate_purpose = match policy.purpose {
                 ScanPurpose::DuplicateFiles => ScanPurpose::DuplicateFiles,
                 _ => ScanPurpose::LargeFiles,
@@ -506,13 +600,28 @@ fn read_directory(
                 ScanPurpose::DuplicateFiles => logical_bytes,
                 _ => allocated_bytes,
             };
+            if policy.purpose == ScanPurpose::Analysis
+                && metadata.nlink() <= 1
+                && allocated_bytes > 0
+                && allocated_bytes < policy.large_file_minimum_bytes
+                && analysis_files.would_retain(allocated_bytes, &path)
+                && !should_skip(&path, ScanPurpose::LargeFiles, false)
+            {
+                analysis_files.push(FastAnalysisFile {
+                    parent_file_count: 0,
+                    path: path.clone(),
+                    allocated_bytes,
+                    logical_bytes,
+                    modified_at_ms: None,
+                });
+            }
             if candidate_bytes >= policy.large_file_minimum_bytes
                 && !should_skip(&path, candidate_purpose, false)
             {
                 candidates.push(path);
             }
         } else {
-            totals.skip_entry()?;
+            totals.skip_entry(Omission::Other)?;
         }
     }
     Ok(DirectoryReadResult {
@@ -520,6 +629,8 @@ fn read_directory(
         direct_totals: totals,
         child_directories,
         candidates,
+        hard_links,
+        analysis_files,
         entry_count,
     })
 }
@@ -589,11 +700,14 @@ fn emit_directory(
 ) -> Result<(), FastAnalysisScanError> {
     let started = Instant::now();
     consumer(FastAnalysisRecord::Directory {
+        retained_file_limit: 0,
         path: path.to_path_buf(),
         logical_bytes: totals.logical_bytes,
         allocated_bytes: totals.allocated_bytes,
         file_count: totals.file_count,
+        direct_file_count: totals.direct_file_count,
         skipped_count: totals.skipped_count,
+        omissions: totals.omissions.with_unclassified(totals.skipped_count),
     })
     .map_err(FastAnalysisScanError::Consumer)?;
     diagnostics.consumer_elapsed += started.elapsed();
@@ -693,6 +807,7 @@ mod tests {
         let summary = analyze_records(
             &LinuxPlatform,
             FastAnalysisQuery {
+                retained_file_limit: 0,
                 name_exclusions: &crate::NameExclusions::default(),
                 excluded_roots: &[],
                 root: &root,
@@ -716,6 +831,22 @@ mod tests {
         assert_eq!(summary.root_allocated_bytes, expected_allocated_bytes);
         assert_eq!(summary.root_file_count, 1);
         assert_eq!(summary.root_skipped_count, 2);
+        let root_omissions = records
+            .iter()
+            .find_map(|record| match record {
+                FastAnalysisRecord::Directory {
+                    path, omissions, ..
+                } if path == &root => Some(*omissions),
+                _ => None,
+            })
+            .expect("retain the root omission categories");
+        assert_eq!(
+            root_omissions,
+            ScanOmissionCounts {
+                link_or_mount: 2,
+                ..Default::default()
+            }
+        );
         assert_eq!(summary.entry_count, 4);
         assert_eq!(summary.directory_count, 2);
         assert_eq!(summary.candidate_count, 1);
@@ -734,11 +865,45 @@ mod tests {
     }
 
     #[test]
+    fn native_analysis_reports_disappeared_children_as_read_errors() {
+        let (root, _cleanup) = fixture_root("disappeared-child");
+        let policy = DirectoryReadPolicy {
+            scan_root: root.clone(),
+            skip_log_budget: Arc::new(AtomicUsize::new(0)),
+            name_exclusions: crate::NameExclusions::default(),
+            excluded_roots: Arc::from([]),
+            root_device: fs::metadata(&root).unwrap().dev(),
+            purpose: ScanPurpose::Analysis,
+            should_prune_directory: |_| false,
+            large_file_minimum_bytes: 1,
+        };
+        let result = read_directory(
+            &policy,
+            DirectoryTask {
+                node_id: 1,
+                path: root.join("removed-before-read"),
+                is_root: false,
+            },
+            &AtomicBool::new(false),
+        )
+        .expect("retain an unavailable child instead of aborting the scan");
+        assert_eq!(result.direct_totals.skipped_count, 1);
+        assert_eq!(
+            result.direct_totals.omissions,
+            ScanOmissionCounts {
+                read_errors: 1,
+                ..Default::default()
+            }
+        );
+    }
+
+    #[test]
     fn native_analysis_honors_cancellation_before_start() {
         let (root, _cleanup) = fixture_root("cancelled");
         let result = analyze_records(
             &LinuxPlatform,
             FastAnalysisQuery {
+                retained_file_limit: 0,
                 name_exclusions: &crate::NameExclusions::default(),
                 excluded_roots: &[],
                 root: &root,
@@ -768,6 +933,7 @@ mod tests {
             let result = analyze_records(
                 &LinuxPlatform,
                 FastAnalysisQuery {
+                    retained_file_limit: 0,
                     name_exclusions: &crate::NameExclusions::default(),
                     excluded_roots: &[],
                     root: &scan_root,
@@ -779,7 +945,9 @@ mod tests {
                 &mut |_, _, _| {},
                 &mut |record| match record {
                     FastAnalysisRecord::LargeFileCandidate(_) => Err("expected".to_string()),
-                    FastAnalysisRecord::Directory { .. } => Ok(()),
+                    FastAnalysisRecord::Directory { .. }
+                    | FastAnalysisRecord::HardLinkedFile { .. }
+                    | FastAnalysisRecord::AnalysisFile(_) => Ok(()),
                 },
             );
             let _ = sender.send(result);
