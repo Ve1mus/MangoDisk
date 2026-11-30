@@ -1571,7 +1571,19 @@
       "missingIdentity": "缺少程式識別資訊",
       "missingTarget": "目標檔案不存在",
       "stateUnavailable": "無法讀取目前狀態",
-      "unsupportedFormat": "尚不支援此設定格式"
+      "unsupportedFormat": "尚不支援此設定格式",
+      "missingApplication": "此項目所屬的 App 未安裝",
+      "brokenLink": "設定是已失效的連結",
+      "strayFile": "不是 launchd 設定檔"
+    },
+    "leftover": {
+      "badge": "殘留",
+      "reasons": {
+        "missingExecutable": "此項目啟動的程式已不存在",
+        "missingApplication": "此項目所屬的 App 已不再安裝",
+        "brokenPlistLink": "此屬性列表是指向已不存在檔案的連結",
+        "strayFile": "此檔案不是 launchd 設定，不會被載入"
+      }
     },
     "change": {
       "serviceAccessDenied": "系統拒絕修改部分服務，管理員授權也可能無法變更其權限限制",

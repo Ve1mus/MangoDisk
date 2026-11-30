@@ -116,9 +116,10 @@ pub use startup::{
     StartupChangeSelection, StartupChangeSkipReason, StartupChangeSkippedItem,
     StartupChangeWarning, StartupConfiguredState, StartupControlCapability, StartupCoverageReason,
     StartupCoverageStatus, StartupDesiredState, StartupDiagnosticCode, StartupIdentityConfidence,
-    StartupOwnerGroup, StartupRuntimeState, StartupScope, StartupService, StartupSourceCoverage,
-    StartupSourceKind, StartupSummarySource, StartupTarget, StartupTargetKind, StartupTrigger,
-    StartupTrustState, STARTUP_CATALOG_SCHEMA_VERSION, STARTUP_CHANGE_PLAN_SCHEMA_VERSION,
+    StartupOrphanReason, StartupOwnerGroup, StartupRuntimeState, StartupScope, StartupService,
+    StartupSourceCoverage, StartupSourceKind, StartupSummarySource, StartupTarget,
+    StartupTargetKind, StartupTrigger, StartupTrustState, STARTUP_CATALOG_SCHEMA_VERSION,
+    STARTUP_CHANGE_PLAN_SCHEMA_VERSION,
 };
 pub use storage::analysis::{
     AnalysisCoverage, AnalysisDeleteBatchResult, AnalysisDeleteFailure, AnalysisDeleteResult,

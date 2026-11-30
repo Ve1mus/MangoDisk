@@ -1571,7 +1571,19 @@
       "missingIdentity": "Identidade do programa está faltando",
       "missingTarget": "Arquivo de destino está faltando",
       "stateUnavailable": "O estado atual está indisponível",
-      "unsupportedFormat": "Este formato de configuração não é suportado"
+      "unsupportedFormat": "Este formato de configuração não é suportado",
+      "missingApplication": "O app a que este item pertence não está instalado",
+      "brokenLink": "A configuração é um link quebrado",
+      "strayFile": "Não é um arquivo de configuração do launchd"
+    },
+    "leftover": {
+      "badge": "Resíduo",
+      "reasons": {
+        "missingExecutable": "O programa que este item inicia não existe mais",
+        "missingApplication": "O app a que este item pertence não está mais instalado",
+        "brokenPlistLink": "Esta lista de propriedades é um link para um arquivo que não existe mais",
+        "strayFile": "Este arquivo não é uma configuração do launchd e nunca é carregado"
+      }
     },
     "change": {
       "serviceAccessDenied": "O Windows impediu alterações em um ou mais serviços. A autorização do administrador pode não superar as restrições de permissão desses serviços",

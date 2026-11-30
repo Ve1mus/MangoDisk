@@ -1571,7 +1571,19 @@
       "missingIdentity": "Programmidentität fehlt",
       "missingTarget": "Zieldatei fehlt",
       "stateUnavailable": "Der aktuelle Status ist nicht verfügbar",
-      "unsupportedFormat": "Dieses Konfigurationsformat wird nicht unterstützt"
+      "unsupportedFormat": "Dieses Konfigurationsformat wird nicht unterstützt",
+      "missingApplication": "Die zugehörige App ist nicht installiert",
+      "brokenLink": "Die Konfiguration ist ein defekter Link",
+      "strayFile": "Keine launchd-Konfigurationsdatei"
+    },
+    "leftover": {
+      "badge": "Überrest",
+      "reasons": {
+        "missingExecutable": "Das Programm, das dieses Element startet, existiert nicht mehr",
+        "missingApplication": "Die zugehörige App ist nicht mehr installiert",
+        "brokenPlistLink": "Diese Property-Liste ist ein Link auf eine nicht mehr vorhandene Datei",
+        "strayFile": "Diese Datei ist keine launchd-Konfiguration und wird nie geladen"
+      }
     },
     "change": {
       "serviceAccessDenied": "Windows hat Änderungen an einem oder mehreren Diensten abgelehnt. Die Genehmigung des Administrators darf ihre Berechtigungsbeschränkungen nicht außer Kraft setzen",
