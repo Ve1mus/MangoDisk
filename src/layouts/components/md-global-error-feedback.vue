@@ -21,6 +21,8 @@ const errorMessage = computed(() => {
       return t('errorReasons.deleteRecoveryFailed.message');
     case 'resourceBusy':
       return t('errorReasons.resourceBusy.message');
+    case 'systemManagedFile':
+      return t('errorReasons.systemManagedFile.message');
     case 'accessDeniedOrBusy':
       return t('errorReasons.accessDeniedOrBusy.message');
     case 'itemChanged':
@@ -29,6 +31,8 @@ const errorMessage = computed(() => {
       return t('errorReasons.folderUnavailable.message');
     case 'analysisRootExcluded':
       return t('errorReasons.analysisRootExcluded.message');
+    case 'analysisExportUnavailable':
+      return t('errorReasons.analysisExportUnavailable.message');
     case 'scanExclusionsChanged':
       return t('errorReasons.scanExclusionsChanged.message');
     case 'folderSelectionLimitExceeded':
@@ -54,6 +58,8 @@ const errorTitle = computed(() => {
       return t('errorReasons.deleteRecoveryFailed.title');
     case 'resourceBusy':
       return t('errorReasons.resourceBusy.title');
+    case 'systemManagedFile':
+      return t('errorReasons.systemManagedFile.title');
     case 'accessDeniedOrBusy':
       return t('errorReasons.accessDeniedOrBusy.title');
     case 'itemChanged':
@@ -62,6 +68,8 @@ const errorTitle = computed(() => {
       return t('errorReasons.folderUnavailable.title');
     case 'analysisRootExcluded':
       return t('errorReasons.analysisRootExcluded.title');
+    case 'analysisExportUnavailable':
+      return t('errorReasons.analysisExportUnavailable.title');
     case 'scanExclusionsChanged':
       return t('errorReasons.scanExclusionsChanged.title');
     case 'folderSelectionLimitExceeded':

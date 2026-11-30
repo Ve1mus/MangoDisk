@@ -2,10 +2,10 @@
 import { computed, ref, watch } from 'vue';
 
 import MdIcon from '@/components/icons/md-icon.vue';
-import type { ApplicationUninstallPlatform } from '@/lib/models/application';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { ApplicationIconService } from '@/lib/services/application-icon-service';
-import { OperatingSystemService } from '@/lib/services/operating-system-service';
+import type { ApplicationUninstallPlatform } from '@/lib/models/applications/application';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { ApplicationIconService } from '@/lib/services/applications/application-icon-service';
+import { OperatingSystemService } from '@/lib/services/settings/operating-system-service';
 
 const props = withDefaults(
   defineProps<{
@@ -27,6 +27,7 @@ const emit = defineEmits<{
 
 const resolvedPlatform = computed<ApplicationUninstallPlatform>(() => {
   if (props.platform) return props.platform;
+  if (OperatingSystemService.isLinux()) return 'linuxPackage';
   return OperatingSystemService.isWindows() ? 'windowsRegistry' : 'macosBundle';
 });
 
@@ -84,6 +85,7 @@ const resolvedArtworkSize = computed(() => {
       'fallback-container': !imageSource,
       'macos-icon': resolvedPlatform === 'macosBundle',
       'windows-icon': resolvedPlatform === 'windowsRegistry',
+      'linux-icon': resolvedPlatform === 'linuxPackage',
     }"
     :style="{ width: `${size}px`, height: `${size}px` }"
   >
@@ -95,7 +97,10 @@ const resolvedArtworkSize = computed(() => {
       @error="handleImageError"
     />
     <span v-else class="fallback-icon" aria-hidden="true">
-      <MdIcon :name="ICON_NAMES.application" :size="Math.round(size * 0.6)" />
+      <MdIcon
+        :name="resolvedPlatform === 'linuxPackage' ? ICON_NAMES.process : ICON_NAMES.application"
+        :size="Math.round(size * (resolvedPlatform === 'linuxPackage' ? 0.8 : 0.6))"
+      />
     </span>
   </span>
 </template>
@@ -104,7 +109,7 @@ const resolvedArtworkSize = computed(() => {
 @reference "@assets/main.css";
 
 .md-application-icon {
-  @apply text-primary;
+  @apply text-primary-text;
   background: var(--surface-primary-subtle);
   display: grid;
   flex: none;
@@ -142,5 +147,9 @@ img {
   width: 100%;
   height: 100%;
   place-items: center;
+}
+
+.linux-icon .fallback-icon {
+  color: var(--muted-foreground);
 }
 </style>

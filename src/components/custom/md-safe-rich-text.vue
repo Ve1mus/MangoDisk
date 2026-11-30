@@ -3,8 +3,8 @@ import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { computed, onMounted } from 'vue';
 
-import { normalizeExternalUrl } from '@/lib/utils/external-url';
-import { LoggerService } from '@/lib/services/logger-service';
+import { normalizeExternalUrl } from '@/lib/utils/shell/external-url';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
 
 const props = withDefaults(
   defineProps<{
@@ -152,11 +152,11 @@ function openLink(event: MouseEvent) {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
-  @apply text-primary;
+  @apply text-primary-text;
 }
 
 .md-safe-rich-text :deep(a:hover) {
-  @apply text-primary/80;
+  @apply text-primary-text-subtle;
 }
 
 .md-safe-rich-text :deep(blockquote) {

@@ -2,7 +2,8 @@
 //! `cpu-memory <ticks> <interval> --burst` isolates process queries without sleeping or
 //! reading global CPU, for cost-per-query comparisons above Windows CPU timer granularity.
 use mangodisk_platform::system_resources::{
-    cpu::CpuReader,
+    cpu::{details::CpuDetailsReader, CpuReader},
+    gpu::GpuReader,
     memory::{MemorySampler, MemorySource},
     network::NetworkReader,
     process_cpu::{ProcessCpuSampler, ProcessCpuSource},
@@ -18,7 +19,16 @@ fn main() {
     let seconds: u64 = args.get(2).map(|s| s.parse().unwrap()).unwrap_or(60);
     assert!(matches!(
         mode,
-        "overview" | "memory" | "cpu" | "cpu-background" | "cpu-memory" | "network"
+        "overview"
+            | "overview-temperature"
+            | "memory"
+            | "cpu"
+            | "cpu-background"
+            | "cpu-memory"
+            | "network"
+            | "gpu"
+            | "gpu-detail"
+            | "overview-gpu"
     ));
     assert!((10..=3600).contains(&seconds));
     let process_interval: u64 = args.get(3).map(|s| s.parse().unwrap()).unwrap_or(2);
@@ -26,13 +36,34 @@ fn main() {
     let burst = args.get(4).is_some_and(|arg| arg == "--burst");
     assert!(!burst || mode == "cpu-memory");
     let mut cpu: CpuReader = Default::default();
+    let mut cpu_details = CpuDetailsReader::default();
+    let temperature_queries = std::cell::Cell::new(0u64);
+    let temperature_ready = std::cell::Cell::new(0u64);
     let mut memory = MemorySampler::default();
+    let mut gpu = GpuReader::default();
     let mut network = NetworkReader::default();
     let mut processes = (mode.starts_with("cpu")).then(ProcessCpuSampler::default);
     let mut observer = System::new();
     let pid = Pid::from_u32(std::process::id());
     let refresh = |observer: &mut System| own_usage(observer, pid);
     let mut sample = |cpu: &mut CpuReader, memory: &mut MemorySampler, tick: u64| {
+        if mode == "overview-temperature" && tick.is_multiple_of(2) {
+            if let Some(result) = cpu_details.read(false, true).temperature {
+                temperature_queries.set(temperature_queries.get() + 1);
+                temperature_ready.set(temperature_ready.get() + u64::from(result.is_ok()));
+            }
+        }
+        if matches!(mode, "gpu" | "gpu-detail" | "overview-gpu") && tick.is_multiple_of(2) {
+            if mode == "gpu-detail" {
+                gpu.read_detailed()
+            } else {
+                gpu.read()
+            }
+            .expect("GPU counters are readable");
+        }
+        if matches!(mode, "gpu" | "gpu-detail") {
+            return;
+        }
         if mode == "network" {
             network.read().expect("network counters are readable");
             return;
@@ -65,6 +96,8 @@ fn main() {
     }
     let (before_cpu, before_rss) = refresh(&mut observer);
     let before_helpers = helper_cpu_ms();
+    let before_temperature_queries = temperature_queries.get();
+    let before_temperature_ready = temperature_ready.get();
     let started = Instant::now();
     let mut durations = Vec::new();
     let mut rss_min = before_rss;
@@ -72,7 +105,11 @@ fn main() {
     for tick in 0..seconds {
         let at = Instant::now();
         sample(&mut cpu, &mut memory, tick);
-        durations.push(at.elapsed().as_micros() as u64);
+        // GPU-only modes have idle ticks between reads. Excluding them keeps
+        // latency percentiles representative of actual sensor calls.
+        if !matches!(mode, "gpu" | "gpu-detail") || tick.is_multiple_of(2) {
+            durations.push(at.elapsed().as_micros() as u64);
+        }
         let (_, rss) = refresh(&mut observer);
         rss_min = rss_min.min(rss);
         rss_max = rss_max.max(rss);
@@ -88,9 +125,13 @@ fn main() {
         serde_json::json!({
             "schemaVersion": 1, "mode": mode, "os": std::env::consts::OS,
             "arch": std::env::consts::ARCH, "samples": durations.len(),
+            "measurementTicks": seconds,
+            "temperatureQueries": temperature_queries.get() - before_temperature_queries,
+            "temperatureReadySamples": temperature_ready.get() - before_temperature_ready,
             "burst": burst, "cpuMilliseconds": after_cpu - before_cpu,
             "processIntervalSeconds": process_interval,
             "coldSampleMicros": cold_sample_micros,
+            "gpuIntervalSeconds": if matches!(mode, "gpu" | "gpu-detail" | "overview-gpu") { Some(2) } else { None },
             "networkIntervalSeconds": if mode == "network" { Some(1) } else { None },
             "processQueries": if mode.starts_with("cpu") { seconds.div_ceil(process_interval) } else { 0 },
             "elapsedSeconds": started.elapsed().as_secs_f64(),
@@ -101,6 +142,7 @@ fn main() {
             "rssMinBytes": rss_min, "rssMaxBytes": rss_max,
             "sampleP50Micros": durations[durations.len() / 2],
             "sampleP95Micros": durations[(durations.len() - 1) * 95 / 100],
+            "sampleMaxMicros": durations[durations.len() - 1],
         })
     );
 }

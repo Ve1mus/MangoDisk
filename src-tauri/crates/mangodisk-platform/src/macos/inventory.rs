@@ -120,6 +120,7 @@ pub(super) fn system_inventory(
         filesystem_complete,
         capabilities,
         capabilities_complete: true,
+        refresh_at: None,
         os_version: command_text("/usr/bin/sw_vers", &["-productVersion"], cancellation)
             .unwrap_or_else(|| "unknown".to_string()),
     })
@@ -680,7 +681,8 @@ fn enrich_spotlight_metadata(
         return;
     }
 
-    for ((application_index, _), values) in indexed.into_iter().zip(lines.chunks_exact(2)) {
+    for ((application_index, _), values) in indexed.into_iter().zip(lines.as_chunks::<2>().0.iter())
+    {
         let application = &mut applications[application_index];
         let spotlight_bytes = metadata_value(&values[0], "kMDItemFSSize")
             .and_then(|value| value.parse().ok())

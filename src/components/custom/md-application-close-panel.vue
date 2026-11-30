@@ -1,13 +1,13 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
 import MdTooltip from '@/components/custom/md-tooltip.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import MdApplicationIcon from '@/components/custom/md-application-icon.vue';
 import MdResultCheckbox from '@/components/custom/md-result-checkbox.vue';
-import type { ApplicationCloseItem } from '@/lib/models/application-close';
-import { ApplicationIconService } from '@/lib/services/application-icon-service';
-import * as FormatUtils from '@/lib/utils/format';
+import type { ApplicationCloseItem } from '@/lib/models/applications/application-close';
+import { ApplicationIconService } from '@/lib/services/applications/application-icon-service';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -100,7 +100,7 @@ function handleIconError(iconPath?: string) {
               {{
                 t(
                   'applicationClose.processCount',
-                  { count: FormatUtils.integer(item.processes.length) },
+                  { count: FormatService.integer(item.processes.length) },
                   item.processes.length
                 )
               }}
@@ -161,7 +161,7 @@ function handleIconError(iconPath?: string) {
   flex: none;
   border: 0;
   padding: 5px;
-  @apply text-primary;
+  @apply text-primary-text;
   background: transparent;
   font-size: 12px;
 }
@@ -197,7 +197,7 @@ function handleIconError(iconPath?: string) {
   height: 18px;
   place-items: center;
   border-radius: 999px;
-  @apply text-destructive;
+  @apply text-destructive-text;
   background: var(--surface-destructive-subtle);
   font-size: 11px;
   font-weight: 700;

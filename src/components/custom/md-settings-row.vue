@@ -151,7 +151,7 @@ withDefaults(
 }
 .action-row:hover .setting-controls,
 .action-row:focus-visible .setting-controls {
-  @apply text-primary;
+  @apply text-primary-text;
 }
 @container settings (min-width: 42rem) {
   .setting-row {
@@ -195,7 +195,27 @@ withDefaults(
   font-size: var(--font-content-body);
   font-weight: 400;
 }
+.setting-row--compact > .setting-controls :deep([data-slot='select-trigger']) {
+  height: 36px;
+}
 .setting-row--compact.setting-row--without-icon {
   grid-template-columns: minmax(0, 1fr) auto;
+}
+/* Compact responsive rows share control columns and stack when text scaling
+   or a narrow dialog leaves too little room for both the label and controls. */
+.setting-row--compact.setting-row--responsive.setting-row--without-icon {
+  grid-template-columns: minmax(0, 1fr);
+}
+.setting-row--compact.setting-row--responsive.setting-row--without-icon > .setting-controls {
+  grid-column: 1;
+  width: 100%;
+}
+@container settings (min-width: 26rem) {
+  .setting-row--compact.setting-row--responsive.setting-row--without-icon {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .setting-row--compact.setting-row--responsive.setting-row--without-icon > .setting-controls {
+    grid-column: 2;
+  }
 }
 </style>

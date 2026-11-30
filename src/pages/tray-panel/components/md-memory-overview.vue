@@ -11,15 +11,18 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui';
 import MdIcon from '@/components/icons/md-icon.vue';
-import { ICON_NAMES } from '@/lib/models/ui';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 import { useI18n } from 'vue-i18n';
-import type { MemoryReleaseResult } from '@/lib/models/resident';
-import type { MemoryOverview } from '@/lib/models/system-resources';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
+import type { MemoryReleaseResult } from '@/lib/models/resident/resident';
+import type { MemoryOverview, MetricStatus } from '@/lib/models/system-resources/system-resources';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import MdMemoryPressure from './md-memory-pressure.vue';
+import MdResourceCard from './md-resource-card.vue';
 
 const props = withDefaults(
   defineProps<{
     memory: MemoryOverview;
+    status?: MetricStatus;
     releasing?: boolean;
     releaseResult?: MemoryReleaseResult | null;
     releaseAvailable?: boolean;
@@ -29,6 +32,7 @@ const props = withDefaults(
     automaticReleaseRule?: string;
   }>(),
   {
+    status: 'ready',
     releaseAvailable: true,
     releaseResult: null,
     releasing: false,
@@ -93,9 +97,12 @@ const shortLabel = computed(() => {
 </script>
 
 <template>
-  <section class="memory-overview" :aria-label="t('monitoring.memory')">
+  <MdResourceCard class="memory-overview" :aria-label="t('monitoring.memory')">
     <header class="memory-heading">
-      <span>{{ t('monitoring.memory') }}</span>
+      <div class="memory-title">
+        <span>{{ t('monitoring.memory') }}</span>
+        <MdMemoryPressure :pressure="memory.pressure" :status="status" :active="active" />
+      </div>
       <strong class="memory-percent">{{ memory.usedPercent }}<small>%</small></strong>
     </header>
     <div
@@ -116,7 +123,7 @@ const shortLabel = computed(() => {
         })
       }}</span>
       <div class="release-actions" :class="{ 'release-supported': releaseAvailable }">
-        <MdTooltip v-if="releaseAvailable" :text="resultMessage || undefined">
+        <MdTooltip v-if="releaseAvailable" :active="active" :text="resultMessage || undefined">
           <button
             class="release-button"
             :disabled="releasing"
@@ -184,16 +191,11 @@ const shortLabel = computed(() => {
     <span v-if="releaseAvailable && resultMessage" class="sr-only" role="status" aria-live="polite">{{
       resultMessage
     }}</span>
-  </section>
+  </MdResourceCard>
 </template>
 
 <style scoped>
 @reference "@assets/main.css";
-.memory-overview {
-  @apply rounded-xl border border-border bg-card;
-  padding: 10px 12px;
-  flex: none;
-}
 .memory-heading,
 .memory-footer {
   display: flex;
@@ -205,6 +207,17 @@ const shortLabel = computed(() => {
 .memory-heading {
   min-height: 30px;
   font-size: 12px;
+}
+.memory-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 20px;
+}
+.memory-title > :first-child {
+  flex: none;
+  white-space: nowrap;
 }
 .memory-percent {
   font-size: 24px;

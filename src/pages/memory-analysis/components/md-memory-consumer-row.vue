@@ -6,15 +6,15 @@ import MdIconAction from '@/components/custom/md-icon-action.vue';
 import MdNativeFileIcon from '@/components/custom/md-native-file-icon.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
-import type { MemoryConsumer } from '@/lib/models/memory-analysis';
-import type { ApplicationQuitStatus } from '@/lib/models/resident';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { LoggerService } from '@/lib/services/logger-service';
-import { ResidentService } from '@/lib/services/resident-service';
-import * as FormatUtils from '@/lib/utils/format';
+import type { MemoryConsumer } from '@/lib/models/system-resources/memory-analysis';
+import type { ApplicationQuitStatus } from '@/lib/models/resident/resident';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
+import { ResidentService } from '@/lib/services/resident/resident-service';
+import { FormatService } from '@/lib/services/presentation/format-service';
 
 const props = defineProps<{ consumer: MemoryConsumer; share: number; expanded: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();
@@ -118,7 +118,7 @@ async function reveal() {
         </li>
       </ul>
       <p v-if="hiddenProcessCount > 0" class="m-0 mt-1 text-xs text-muted-foreground">
-        {{ t('memoryAnalysis.moreProcesses', { count: FormatUtils.integer(hiddenProcessCount) }) }}
+        {{ t('memoryAnalysis.moreProcesses', { count: FormatService.integer(hiddenProcessCount) }) }}
       </p>
       <p v-if="consumer.approximate" class="m-0 mt-1 text-xs text-muted-foreground">
         {{ t('memoryAnalysis.approximateHint') }}
@@ -134,7 +134,7 @@ async function reveal() {
         <span v-if="quitStatus" class="text-xs text-muted-foreground" role="status">
           {{ t(QUIT_MESSAGE_KEYS[quitStatus]) }}
         </span>
-        <span v-if="revealFailed" class="text-xs text-destructive" role="status">{{
+        <span v-if="revealFailed" class="text-xs text-destructive-text" role="status">{{
           t('monitoring.revealFailed')
         }}</span>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FormatService } from '@/lib/services/presentation/format-service';
 import { useI18n } from 'vue-i18n';
 import {
   computed,
@@ -24,7 +25,7 @@ import MdResultTable from '@/components/custom/md-result-table.vue';
 import MdResultTableRow from '@/components/custom/md-result-table-row.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
-import { ICON_NAMES } from '@/lib/models/ui';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 import {
   DUPLICATE_ENTRY_DELETE_POLICIES,
   DUPLICATE_GROUP_KINDS,
@@ -33,14 +34,13 @@ import {
   type DuplicateFileEntry,
   type DuplicateGroup,
   type DuplicateKeeperRuleId,
-} from '@/lib/models/duplicate-file';
-import { FILE_CATEGORY_IDS, type FileCategoryId } from '@/lib/models/file-category';
-import * as DuplicateFileSelectionUtils from '@/lib/utils/duplicate-file-selection';
-import * as DuplicateFileGroupUtils from '@/lib/utils/duplicate-file-group';
-import { ByteSizeService } from '@/lib/services/byte-size-service';
-import * as FormatUtils from '@/lib/utils/format';
-import * as PathUtils from '@/lib/utils/path';
-import * as RenderBatchUtils from '@/lib/utils/render-batch';
+} from '@/lib/models/storage/duplicate-file';
+import { FILE_CATEGORY_IDS, type FileCategoryId } from '@/lib/models/filesystem/file-category';
+import * as DuplicateFileSelectionUtils from '@/lib/utils/storage/duplicate-file-selection';
+import * as DuplicateFileGroupUtils from '@/lib/utils/storage/duplicate-file-group';
+import { ByteSizeService } from '@/lib/services/settings/byte-size-service';
+import * as PathUtils from '@/lib/utils/filesystem/path';
+import * as RenderBatchUtils from '@/lib/utils/presentation/render-batch';
 
 const { locale, t } = useI18n({ useScope: 'global' });
 
@@ -393,11 +393,11 @@ function loadMoreGroups() {
                         ? 'duplicateFiles.directoryGroupSummary'
                         : 'duplicateFiles.groupSummary',
                       {
-                        count: FormatUtils.integer(group.entries.length),
+                        count: FormatService.integer(group.entries.length),
                         size: ByteSizeService.bytes(group.bytesPerFile),
                         files: t(
                           'common.fileCount',
-                          { count: FormatUtils.integer(group.fileCountPerEntry) },
+                          { count: FormatService.integer(group.fileCountPerEntry) },
                           group.fileCountPerEntry
                         ),
                         reclaimable: ByteSizeService.bytes(group.reclaimableBytes),
@@ -444,7 +444,7 @@ function loadMoreGroups() {
                       : isGroupSelectionApplied(group)
                         ? 'duplicateFiles.groupSelectionApplied'
                         : 'duplicateFiles.selectGroup',
-                    { count: FormatUtils.integer(suggestedSelectionCount(group)) },
+                    { count: FormatService.integer(suggestedSelectionCount(group)) },
                     suggestedSelectionCount(group)
                   )
                 }}
@@ -509,7 +509,7 @@ function loadMoreGroups() {
                   </MdIconAction>
                 </span>
               </span>
-              <span class="member-date">{{ FormatUtils.dateTime(entry.modifiedAtMs, locale) }}</span>
+              <span class="member-date">{{ FormatService.dateTime(entry.modifiedAtMs, locale) }}</span>
             </MdResultTableRow>
           </MdFileEntryContextMenu>
           <MdLoadMoreButton
@@ -517,7 +517,7 @@ function loadMoreGroups() {
             :remaining-label="
               t(
                 'common.fileCount',
-                { count: FormatUtils.integer(remainingEntryCount(group)) },
+                { count: FormatService.integer(remainingEntryCount(group)) },
                 remainingEntryCount(group)
               )
             "
@@ -532,7 +532,7 @@ function loadMoreGroups() {
         category === FILE_CATEGORY_IDS.all
           ? t(
               'duplicateFiles.groupCount',
-              { count: FormatUtils.integer(remainingVisibleGroupCount) },
+              { count: FormatService.integer(remainingVisibleGroupCount) },
               remainingVisibleGroupCount
             )
           : undefined
@@ -680,14 +680,14 @@ function loadMoreGroups() {
   border-width: 0;
   border-radius: 7px;
   padding: 0 7px;
-  @apply bg-transparent text-muted-foreground shadow-none hover:text-primary;
+  @apply bg-transparent text-muted-foreground shadow-none hover:text-primary-text;
   font-size: var(--font-content-secondary);
   font-weight: 500;
   white-space: nowrap;
 }
 
 .group-select-action[data-applied='true'] {
-  @apply bg-transparent text-primary hover:text-primary;
+  @apply bg-transparent text-primary-text hover:text-primary-text;
 }
 
 .group-select-action:hover {

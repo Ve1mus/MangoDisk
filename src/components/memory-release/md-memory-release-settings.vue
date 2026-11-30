@@ -11,11 +11,11 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MdIcon from '@/components/icons/md-icon.vue';
 import MdNativeFileIcon from '@/components/custom/md-native-file-icon.vue';
-import { ICON_NAMES } from '@/lib/models/ui';
-import type { ExcludedApplication, MemoryReleasePreferences } from '@/lib/models/memory-release';
-import { MemoryReleaseService } from '@/lib/services/memory-release-service';
-import { LoggerService } from '@/lib/services/logger-service';
-import { OperatingSystemService } from '@/lib/services/operating-system-service';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import type { ExcludedApplication, MemoryReleasePreferences } from '@/lib/models/system-resources/memory-release';
+import { MemoryReleaseService } from '@/lib/services/system-resources/memory-release-service';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
+import { OperatingSystemService } from '@/lib/services/settings/operating-system-service';
 import MdDialogHeader from '@/components/custom/md-dialog-header.vue';
 import MdDialogFooter from '@/components/custom/md-dialog-footer.vue';
 import { DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -365,7 +365,7 @@ h2 span {
   margin-left: 6px;
 }
 .page-action {
-  @apply text-primary rounded-md;
+  @apply text-primary-text rounded-md;
   padding: 7px 10px;
   cursor: pointer;
   font-size: 12px;
@@ -432,7 +432,7 @@ h2 span {
   text-align: center;
 }
 .notice {
-  @apply text-destructive bg-muted rounded-md;
+  @apply text-destructive-text bg-muted rounded-md;
   padding: 12px;
   margin-bottom: 14px;
   display: flex;

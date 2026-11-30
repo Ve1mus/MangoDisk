@@ -10,12 +10,12 @@ import type {
   HomebrewUninstallResult,
   PythonEnvironmentDeleteResult,
   PythonEnvironmentScan,
-} from '@/lib/models/developer-environments';
-import { DeveloperEnvironmentService } from '@/lib/services/developer-environment-service';
+} from '@/lib/models/applications/developer-environments';
+import { DeveloperEnvironmentService } from '@/lib/services/applications/developer-environment-service';
 import en from '@/locales/en-US.json';
 import ru from '@/locales/ru-RU.json';
 
-vi.mock('@/lib/services/developer-environment-service', () => ({
+vi.mock('@/lib/services/applications/developer-environment-service', () => ({
   DeveloperEnvironmentService: {
     scanHomebrew: vi.fn(),
     scanPythonEnvironments: vi.fn(),
@@ -23,11 +23,11 @@ vi.mock('@/lib/services/developer-environment-service', () => ({
     deletePythonEnvironment: vi.fn(),
   },
 }));
-vi.mock('@/lib/services/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
-vi.mock('@/lib/services/operating-system-service', () => ({
+vi.mock('@/lib/services/filesystem/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
+vi.mock('@/lib/services/settings/operating-system-service', () => ({
   OperatingSystemService: { isMacOs: () => true, isWindows: () => false, isLinux: () => false },
 }));
-vi.mock('@/lib/services/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
+vi.mock('@/lib/services/diagnostics/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
 
 const homebrew: HomebrewInventory = {
   schemaVersion: 1,

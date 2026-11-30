@@ -2,7 +2,10 @@
 mod elevation;
 #[cfg(windows)]
 pub use elevation::run_elevation_helper_mode;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod analysis_file_candidates;
 pub mod application_entitlements;
+pub mod application_force_quit;
 mod application_identity;
 pub mod application_quit;
 pub use application_identity::read_application_identity;
@@ -14,6 +17,8 @@ mod current;
 pub mod diagnostics;
 #[cfg(windows)]
 mod disk_cleanup_helper;
+#[cfg(windows)]
+pub mod explorer_integration;
 mod file_icon;
 pub mod homebrew;
 mod inventory;
@@ -60,6 +65,9 @@ mod vscode_history;
 mod windows;
 
 #[cfg(windows)]
+pub use windows::{volume_filesystem, windows_file_attributes_are_link_like};
+
+#[cfg(windows)]
 pub use command::configure_background_process;
 pub use command::{
     run_controlled_command, run_controlled_command_with_log_policy, ControlledCommandError,
@@ -90,7 +98,10 @@ pub use system_settings_helper::run_system_settings_helper_mode;
 pub use windows::{
     estimate_windows_previous_installations_with_privileges, execute_windows_disk_cleanup,
     execute_windows_previous_installations_with_privileges, fresh_windows_disk_cleanup_estimates,
+    prepare_elevated_restart_startup, probe_windows_file_delete_access,
+    restart_current_application_elevated, restart_current_application_elevated_for_analysis,
     run_application_record_helper_mode, windows_disk_cleanup_estimates,
+    windows_process_is_elevated, windows_system_temporary_directory,
 };
 
 #[cfg(test)]

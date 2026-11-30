@@ -6,9 +6,9 @@ import MdNativeFileIcon from '@/components/custom/md-native-file-icon.vue';
 import MdStatusBadge from '@/components/custom/md-status-badge.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Button } from '@/components/ui/button';
-import { ICON_NAMES } from '@/lib/models/ui';
-import * as FormatUtils from '@/lib/utils/format';
-import { holderIsHelper, type OpenFileApplication } from '@/lib/utils/open-file-holders';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { FormatService } from '@/lib/services/presentation/format-service';
+import { holderIsHelper, type OpenFileApplication } from '@/lib/utils/filesystem/open-file-holders';
 
 const props = defineProps<{ application: OpenFileApplication; expanded: boolean; busy: boolean }>();
 const emit = defineEmits<{ toggle: []; reveal: [path: string]; close: [mode: 'graceful' | 'force'] }>();
@@ -46,10 +46,10 @@ const revealPath = () => props.application.applicationPath ?? props.application.
         <span class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <span class="font-medium">{{ application.name }}</span>
           <MdStatusBadge size="compact">
-            {{ t('openFileHolders.processCount', { count: FormatUtils.integer(application.holders.length) }) }}
+            {{ t('openFileHolders.processCount', { count: FormatService.integer(application.holders.length) }) }}
           </MdStatusBadge>
           <MdStatusBadge size="compact">
-            {{ t('openFileHolders.openFiles', { count: FormatUtils.integer(application.openFileCount) }) }}
+            {{ t('openFileHolders.openFiles', { count: FormatService.integer(application.openFileCount) }) }}
           </MdStatusBadge>
         </span>
       </button>
@@ -89,7 +89,7 @@ const revealPath = () => props.application.applicationPath ?? props.application.
           }}</MdStatusBadge>
           <MdStatusBadge size="compact">{{ t('openFileHolders.pid', { pid: holder.pid }) }}</MdStatusBadge>
           <MdStatusBadge size="compact">
-            {{ t('openFileHolders.openFiles', { count: FormatUtils.integer(holder.openFileCount) }) }}
+            {{ t('openFileHolders.openFiles', { count: FormatService.integer(holder.openFileCount) }) }}
           </MdStatusBadge>
         </div>
         <p v-for="sample in holder.samplePaths" :key="sample" class="m-0 mt-0.5 truncate text-xs text-muted-foreground">
@@ -98,7 +98,7 @@ const revealPath = () => props.application.applicationPath ?? props.application.
         <p v-if="holder.openFileCount > holder.samplePaths.length" class="m-0 mt-0.5 text-xs text-muted-foreground">
           {{
             t('openFileHolders.moreFiles', {
-              count: FormatUtils.integer(holder.openFileCount - holder.samplePaths.length),
+              count: FormatService.integer(holder.openFileCount - holder.samplePaths.length),
             })
           }}
         </p>

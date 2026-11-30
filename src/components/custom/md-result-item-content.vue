@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import MdIcon from '@/components/icons/md-icon.vue';
-import { ICON_NAMES } from '@/lib/models/ui';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
 
 withDefaults(
   defineProps<{
@@ -185,8 +185,8 @@ const emit = defineEmits<{ toggle: [] }>();
 }
 
 .result-item-badge.accent {
-  background: color-mix(in srgb, var(--primary) 13%, transparent);
-  color: var(--primary);
+  background: var(--surface-primary-badge);
+  color: var(--primary-text);
 }
 
 .result-item-badge.warning {

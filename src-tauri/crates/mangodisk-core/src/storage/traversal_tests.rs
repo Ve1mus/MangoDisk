@@ -9,6 +9,441 @@ use std::time::Duration;
 use super::*;
 
 #[test]
+fn retained_rows_preserve_empty_entries_at_the_visible_limit() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    for count in [499, 500, 501] {
+        let fixture = tempfile::tempdir().unwrap();
+        let root = current_platform()
+            .canonicalize_no_links(fixture.path())
+            .unwrap();
+        fs::write(root.join("empty-file"), []).unwrap();
+        for index in 0..count {
+            fs::write(root.join(format!("file-{index:04}")), [1; 4096]).unwrap();
+        }
+        let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+        let (aggregate, snapshot) = traverse_memory_only(
+            &root,
+            TraversalKind::Analysis(AnalysisScanMode::Standard),
+            crate::shared::clock::unix_time_ms(),
+            None,
+            &progress,
+            &AtomicBool::new(false),
+            None,
+        )
+        .unwrap();
+        let project = |aggregate| {
+            crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+                &root,
+                aggregate,
+                &snapshot.directories,
+                &snapshot.files,
+                &[],
+                &mangodisk_platform::NameExclusions::default(),
+                1,
+            )
+            .unwrap()
+        };
+        let baseline = project(DirectoryAggregate {
+            retained_file_limit: 0,
+            ..aggregate
+        });
+        let retained = project(aggregate);
+        assert_eq!(
+            retained.truncated, baseline.truncated,
+            "positive files={count}; zero-allocation entries still affect truncation"
+        );
+        assert_eq!(
+            serde_json::to_value(retained.entries).unwrap(),
+            serde_json::to_value(baseline.entries).unwrap()
+        );
+        assert_eq!(retained.total_entry_count, baseline.total_entry_count);
+    }
+}
+
+#[test]
+fn retained_directory_rows_preserve_empty_entries_at_the_visible_limit() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    for count in [499, 500, 501] {
+        let fixture = tempfile::tempdir().unwrap();
+        let root = current_platform()
+            .canonicalize_no_links(fixture.path())
+            .unwrap();
+        fs::write(root.join("empty-file"), []).unwrap();
+        for index in 0..count {
+            let child = root.join(format!("directory-{index:04}"));
+            fs::create_dir(&child).unwrap();
+            fs::write(child.join("file"), [1; 4096]).unwrap();
+        }
+        let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+        let (aggregate, snapshot) = traverse_memory_only(
+            &root,
+            TraversalKind::Analysis(AnalysisScanMode::Standard),
+            crate::shared::clock::unix_time_ms(),
+            None,
+            &progress,
+            &AtomicBool::new(false),
+            None,
+        )
+        .unwrap();
+        let result = crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+            &root,
+            aggregate,
+            &snapshot.directories,
+            &snapshot.files,
+            &[],
+            &mangodisk_platform::NameExclusions::default(),
+            1,
+        )
+        .unwrap();
+        assert_eq!(result.total_entry_count, count);
+        assert_eq!(
+            result.truncated,
+            count >= 500,
+            "an omitted empty file still causes truncation at exactly 500 directories"
+        );
+        assert_eq!(result.entries.len(), (count + 1).min(500));
+        assert_eq!(result.entries[0].name, "directory-0000");
+        if count == 499 {
+            assert_eq!(result.entries.last().unwrap().name, "empty-file");
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn retained_child_navigation_preserves_refresh_and_no_follow_delete_boundaries() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let fixture = tempfile::tempdir().unwrap();
+    let child = fixture.path().join("child");
+    fs::create_dir(&child).unwrap();
+    for index in 0..600 {
+        fs::write(child.join(format!("file-{index:04}")), [1; 4096]).unwrap();
+    }
+    crate::AnalysisService::analyze_with_progress(
+        Some(current_platform().display_path(fixture.path())),
+        true,
+        |_| {},
+    )
+    .unwrap();
+    let navigate = || {
+        crate::AnalysisService::analyze_with_progress(
+            Some(current_platform().display_path(&child)),
+            false,
+            |_| {},
+        )
+        .unwrap()
+    };
+    let initial = navigate();
+    let selected = initial.entries[0].path.clone();
+    let outside = fixture.path().join("outside");
+    fs::write(&outside, [2; 8192]).unwrap();
+    fs::remove_file(&selected).unwrap();
+    std::os::unix::fs::symlink(&outside, &selected).unwrap();
+    let cached = navigate();
+    assert!(cached.entries.iter().any(|entry| entry.path == selected));
+    let error = crate::AnalysisService::delete_entry_permanently(cached.scan_id, selected.clone())
+        .expect_err("cached file facts must never authorize following a replacement symlink");
+    assert_eq!(
+        error.mutation_state(),
+        mangodisk_platform::PlatformMutationState::NotAttempted
+    );
+    assert!(fs::symlink_metadata(&selected)
+        .unwrap()
+        .file_type()
+        .is_symlink());
+    assert_eq!(fs::read(&outside).unwrap(), [2; 8192]);
+    let refreshed = crate::AnalysisService::analyze_with_progress(
+        Some(current_platform().display_path(&child)),
+        true,
+        |_| {},
+    )
+    .unwrap();
+    assert!(!refreshed.entries.iter().any(|entry| entry.path == selected));
+    assert_eq!(refreshed.total_entry_count + 1, initial.total_entry_count);
+    cache::clear_all().unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn retained_rows_match_display_path_order_for_non_utf8_names() {
+    use std::os::unix::ffi::OsStringExt;
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    for index in 0..501 {
+        fs::write(root.join(format!("é-{index:04}")), [1; 4096]).unwrap();
+    }
+    for index in 0..1500 {
+        let mut name = vec![0x80];
+        name.extend_from_slice(format!("-{index:04}").as_bytes());
+        fs::write(root.join(std::ffi::OsString::from_vec(name)), [1; 4096]).unwrap();
+    }
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (aggregate, snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        crate::shared::clock::unix_time_ms(),
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        None,
+    )
+    .unwrap();
+    let project = |aggregate| {
+        crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+            &root,
+            aggregate,
+            &snapshot.directories,
+            &snapshot.files,
+            &[],
+            &mangodisk_platform::NameExclusions::default(),
+            1,
+        )
+        .unwrap()
+    };
+    let live = project(DirectoryAggregate {
+        retained_file_limit: 0,
+        ..aggregate
+    });
+    let cached = project(aggregate);
+    let paths = |result: AnalysisResult| {
+        result
+            .entries
+            .into_iter()
+            .map(|entry| entry.path)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(paths(cached), paths(live));
+}
+
+#[test]
+fn retained_navigation_rows_match_independent_metadata_and_fall_back_after_eviction() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    fs::create_dir(root.join("empty-dir")).unwrap();
+    fs::create_dir(root.join("child")).unwrap();
+    fs::write(root.join("child/nested"), [1; 4096]).unwrap();
+    fs::write(root.join("empty"), []).unwrap();
+    for index in 0..1100 {
+        fs::write(
+            root.join(format!("file-{index:04}")),
+            vec![3; (index % 19 + 1) * 4096],
+        )
+        .unwrap();
+    }
+    #[cfg(unix)]
+    {
+        fs::hard_link(root.join("file-1099"), root.join("alias")).unwrap();
+        std::os::unix::fs::symlink(root.join("file-0000"), root.join("symlink")).unwrap();
+    }
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (aggregate, mut snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        crate::shared::clock::unix_time_ms(),
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        aggregate.retained_file_limit,
+        super::index_sink::ANALYSIS_FILES_PER_DIRECTORY
+    );
+    let baseline_aggregate = DirectoryAggregate {
+        retained_file_limit: 0,
+        ..aggregate
+    };
+    let project = |aggregate, snapshot: &CompletedIndexSink| {
+        crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+            &root,
+            aggregate,
+            &snapshot.directories,
+            &snapshot.files,
+            &[],
+            &mangodisk_platform::NameExclusions::default(),
+            1,
+        )
+        .unwrap()
+    };
+    let rows = |result: &AnalysisResult| {
+        result
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.path.clone(),
+                    entry.bytes,
+                    entry.logical_bytes,
+                    entry.file_count,
+                    entry.is_directory,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let baseline = project(baseline_aggregate, &snapshot);
+    let retained = project(aggregate, &snapshot);
+    assert_eq!(rows(&retained), rows(&baseline));
+    assert_eq!(retained.total_entry_count, baseline.total_entry_count);
+    assert_eq!(retained.total_bytes, baseline.total_bytes);
+    assert_eq!(retained.truncated, baseline.truncated);
+    assert_eq!(
+        retained.entries.len(),
+        crate::storage::analysis::ANALYSIS_VISIBLE_ENTRY_LIMIT
+    );
+    // A read-only cached page stays coherent with its scan even if an external
+    // mutation happens. Refresh and destructive preflight revalidate live state.
+    let selected_file = retained
+        .entries
+        .iter()
+        .find(|entry| !entry.is_directory && !entry.path.ends_with("/alias"))
+        .unwrap();
+    fs::remove_file(&selected_file.path).unwrap();
+    assert_eq!(rows(&project(aggregate, &snapshot)), rows(&retained));
+    // Losing enough retained rows must use real metadata rather than silently
+    // publish an incomplete largest-file prefix or an incorrect remainder count.
+    let removable: Vec<_> = snapshot
+        .files
+        .iter()
+        .filter(|(_, file)| file.shared_identity.is_none())
+        .take(700)
+        .map(|(path, _)| path.clone())
+        .collect();
+    for path in removable {
+        snapshot.files.remove(&path);
+    }
+    let fallback = project(aggregate, &snapshot);
+    let live = project(baseline_aggregate, &snapshot);
+    assert_eq!(rows(&fallback), rows(&live));
+    assert_eq!(fallback.total_entry_count, live.total_entry_count);
+    assert_eq!(fallback.total_entry_count + 1, baseline.total_entry_count);
+}
+
+#[cfg(unix)]
+#[test]
+fn complete_shared_alias_navigation_uses_snapshot_without_reopening_directory() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    let owners = root.join("a-owners");
+    let aliases = root.join("z-aliases");
+    fs::create_dir(&owners).unwrap();
+    fs::create_dir(&aliases).unwrap();
+    for index in 0..600 {
+        let name = format!("file-{index:04}");
+        fs::write(owners.join(&name), [1; 4096]).unwrap();
+        fs::hard_link(owners.join(&name), aliases.join(&name)).unwrap();
+    }
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (_, snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        crate::shared::clock::unix_time_ms(),
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        None,
+    )
+    .unwrap();
+    let project = || {
+        crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+            &aliases,
+            snapshot.directories[&aliases],
+            &snapshot.directories,
+            &snapshot.files,
+            &[],
+            &mangodisk_platform::NameExclusions::default(),
+            1,
+        )
+        .unwrap()
+    };
+    let before = project();
+    assert_eq!(before.total_bytes, 0);
+    assert_eq!(before.total_entry_count, 0);
+    assert_eq!(before.entries.len(), 500);
+    assert!(before.truncated);
+    assert_eq!(before.shared_allocations.len(), 600);
+    // Removing the directory path cannot affect a complete read-only snapshot.
+    // Explicit refresh and destructive preflight still inspect live state.
+    fs::rename(&aliases, root.join("moved-aliases")).unwrap();
+    let after = project();
+    assert_eq!(
+        serde_json::to_value(before.entries).unwrap(),
+        serde_json::to_value(after.entries).unwrap()
+    );
+    cache::clear_all().unwrap();
+}
+
+#[test]
+#[ignore = "requires MANGODISK_TEST_NAVIGATION_ROOT and MANGODISK_TEST_NAVIGATION_CHILD"]
+fn manual_cached_navigation_latency() {
+    struct BenchmarkLogger;
+    impl log::Log for BenchmarkLogger {
+        fn enabled(&self, _: &log::Metadata<'_>) -> bool {
+            true
+        }
+        fn log(&self, record: &log::Record<'_>) {
+            if record.target().starts_with("mangodisk_core::storage") {
+                eprintln!("{}", record.args());
+            }
+        }
+        fn flush(&self) {}
+    }
+    static LOGGER: BenchmarkLogger = BenchmarkLogger;
+    let _ = log::set_logger(&LOGGER);
+    log::set_max_level(log::LevelFilter::Info);
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let root = std::env::var("MANGODISK_TEST_NAVIGATION_ROOT").unwrap();
+    let child = std::env::var("MANGODISK_TEST_NAVIGATION_CHILD").unwrap();
+    let (_, scan) = StorageTraversal::analyze_path_with_diagnostics(Some(root), true, |_| {})
+        .expect("scan the explicit read-only benchmark root");
+    eprintln!("navigation_initial_scan diagnostics={scan:?}");
+    let mut children = vec![child];
+    if let Some(extra) = std::env::var_os("MANGODISK_TEST_NAVIGATION_CHILDREN") {
+        children
+            .extend(std::env::split_paths(&extra).map(|path| path.to_string_lossy().into_owned()));
+    }
+    let iterations = std::env::var("MANGODISK_TEST_NAVIGATION_ITERATIONS")
+        .ok()
+        .map(|value| {
+            value
+                .parse::<usize>()
+                .expect("positive benchmark iteration count")
+        })
+        .unwrap_or(3);
+    assert!(iterations > 0);
+    for child in children {
+        for iteration in 0..iterations {
+            let started = Instant::now();
+            let events = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let recorded = Arc::clone(&events);
+            let (result, diagnostics) = StorageTraversal::analyze_path_with_diagnostics(
+                Some(child.clone()),
+                false,
+                move |_| {
+                    recorded.fetch_add(1, Ordering::Relaxed);
+                },
+            )
+            .expect("open the cached child");
+            assert_eq!(diagnostics.fast_path, "cache");
+            assert_eq!(events.load(Ordering::Relaxed), 0);
+            eprintln!("navigation_cached_child child={} iteration={iteration} elapsed_us={} entries={} total_entries={} diagnostics={diagnostics:?}", crate::filesystem::metadata::diagnostic_path(std::path::Path::new(&child)), started.elapsed().as_micros(), result.entries.len(), result.total_entry_count);
+        }
+    }
+}
+
+#[test]
 fn cached_child_navigation_does_not_emit_scan_progress() {
     let _operation_lock = crate::shared::operation::test_operation_lock();
     cache::clear_all().expect("clear the analysis cache before navigation validation");
@@ -501,6 +936,35 @@ fn saved_parent_exclusion_prunes_explicit_large_and_duplicate_scan_roots() {
 }
 
 #[test]
+fn cancellation_at_final_analysis_progress_does_not_publish_a_snapshot() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let fixture = tempfile::tempdir().unwrap();
+    fs::write(fixture.path().join("sample.bin"), b"content").unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    let displayed_root = current_platform().display_path(&root);
+    let callback_root = displayed_root.clone();
+    let error =
+        StorageTraversal::analyze_path_with_progress(Some(displayed_root), true, move |progress| {
+            if progress.current_path == callback_root && progress.items_scanned >= 1 {
+                OperationGuard::cancel(CoordinatedOperationKind::Analysis);
+            }
+        })
+        .expect_err("cancellation before publication must not complete the analysis");
+    assert_eq!(
+        error.code(),
+        crate::shared::CoreErrorCode::OperationCancelled
+    );
+    assert!(
+        crate::storage::analysis::index_projection::analysis_result(&root)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
 fn traversal_cancellation_preserves_the_typed_error_code() {
     let error = traversal_core_error(OPERATION_CANCELLED_ERROR.to_string());
 
@@ -549,7 +1013,7 @@ fn native_large_file_candidate_below_physical_threshold_is_not_skipped() {
     let mut validation = LargeFileStreamValidation::new(
         &root,
         allocated.saturating_add(1),
-        now_ms(),
+        crate::shared::clock::unix_time_ms(),
         &progress,
         &cancelled,
         true,
@@ -588,7 +1052,7 @@ fn duplicate_native_large_file_candidate_is_idempotent() {
     let mut validation = LargeFileStreamValidation::new(
         &root,
         0,
-        now_ms(),
+        crate::shared::clock::unix_time_ms(),
         &progress,
         &cancelled,
         true,
@@ -674,8 +1138,8 @@ fn isolated_analysis_scans_only_requested_root() {
     assert_eq!(result.entries[0].name, "fingerprint-test");
     assert_eq!(
         cache::memory_entry_counts().expect("memory-cache counts should be readable"),
-        (1, 2, 0),
-        "a completed analysis should publish one authoritative in-memory directory snapshot"
+        (1, 2, usize::from(expected_allocated > 0)),
+        "the directory snapshot should retain a bounded supplemental file candidate"
     );
 }
 
@@ -759,7 +1223,7 @@ fn analysis_exclusions_prune_results_and_invalidate_the_previous_snapshot() {
     );
     assert!(filtered.total_bytes < complete.total_bytes);
 
-    let cached = cache::analysis_result(&canonical_root)
+    let cached = crate::storage::analysis::index_projection::analysis_result(&canonical_root)
         .expect("read the exclusion-aware analysis snapshot")
         .expect("the completed analysis snapshot should be cached");
     assert!(cached.entries.iter().all(|entry| entry.name != "excluded"));
@@ -807,10 +1271,13 @@ fn fast_analysis_contract_validates_record_counts_before_publish() {
     validation
         .consume(
             FastAnalysisRecord::Directory {
+                omissions: Default::default(),
+                retained_file_limit: 0,
                 path: root.join("child"),
                 logical_bytes: 5,
                 allocated_bytes: 5,
                 file_count: 1,
+                direct_file_count: 1,
                 skipped_count: 0,
             },
             &mut sink,
@@ -819,10 +1286,13 @@ fn fast_analysis_contract_validates_record_counts_before_publish() {
     validation
         .consume(
             FastAnalysisRecord::Directory {
+                omissions: Default::default(),
+                retained_file_limit: 0,
                 path: root.to_path_buf(),
                 logical_bytes: 5,
                 allocated_bytes: 5,
                 file_count: 1,
+                direct_file_count: 1,
                 skipped_count: 0,
             },
             &mut sink,
@@ -945,7 +1415,7 @@ fn macos_file_create_modify_and_delete_invalidate_analysis_snapshot() {
     let root = std::env::temp_dir().join(format!(
         "mangodisk-fsevents-cache-{}-{}",
         std::process::id(),
-        now_ms()
+        crate::shared::clock::unix_time_ms()
     ));
     let _sandbox_cleanup = DirectoryCleanup(root.clone());
     fs::create_dir_all(&root).expect("the FSEvents cache fixture should be created");
@@ -987,7 +1457,7 @@ fn large_file_session_supports_switching_from_high_threshold_to_candidate_floor(
     let root = std::env::temp_dir().join(format!(
         "mangodisk-large-file-cache-{}-{}",
         std::process::id(),
-        now_ms()
+        crate::shared::clock::unix_time_ms()
     ));
     let files = [("60-mb.bin", 60), ("120-mb.bin", 120), ("600-mb.bin", 600)]
         .into_iter()
@@ -996,6 +1466,7 @@ fn large_file_session_supports_switching_from_high_threshold_to_candidate_floor(
             (
                 root.join(name),
                 IndexedFile {
+                    shared_identity: None,
                     bytes,
                     logical_bytes: bytes,
                     modified_at_ms: None,
@@ -1007,10 +1478,13 @@ fn large_file_session_supports_switching_from_high_threshold_to_candidate_floor(
         bytes: files.values().map(|file| file.bytes).sum(),
         logical_bytes: files.values().map(|file| file.logical_bytes).sum(),
         file_count: files.len() as u64,
-        scanned_at_ms: now_ms(),
+        scanned_at_ms: crate::shared::clock::unix_time_ms(),
         ..DirectoryAggregate::default()
     };
-    let retained_entries = cache::large_file_entries_from_snapshot(&root, &files);
+    let retained_entries =
+        crate::storage::large_files::index_projection::large_file_entries_from_snapshot(
+            &root, &files,
+        );
     let result = LargeFilesResult::from_retained_entries(
         vec![current_platform().display_path(&root)],
         aggregate.scanned_at_ms,
@@ -1122,7 +1596,7 @@ fn real_analysis_materializes_complete_memory_index() {
         .expect("the empty exclusion set should resolve");
     let (aggregate, summary) = stream_fast_analysis_once(
         &canonical_root,
-        now_ms(),
+        crate::shared::clock::unix_time_ms(),
         &progress,
         &cancelled,
         &exclusions,
@@ -1190,7 +1664,7 @@ fn complete_large_file_scan_preserves_real_analysis_snapshot() {
         .iter()
         .all(|entry| entry.bytes >= LARGE_FILE_CANDIDATE_FLOOR_BYTES));
     assert!(
-        cache::analysis_result(&canonical_root)
+        crate::storage::analysis::index_projection::analysis_result(&canonical_root)
             .expect("the analysis cache should remain readable")
             .is_some(),
         "a large-file scan must not evict the independent disk-analysis snapshot"
@@ -1224,4 +1698,449 @@ fn explicit_nested_filesystem_root_is_not_covered_by_its_parent() {
         2,
         "a mounted filesystem must remain an explicit scan root"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn analysis_charges_hard_links_once_with_stable_native_and_fallback_ownership() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    fs::create_dir(root.join("a")).unwrap();
+    fs::create_dir(root.join("b")).unwrap();
+    let owner = root.join("a/owner.bin");
+    fs::write(&owner, vec![3; 1024 * 1024]).unwrap();
+    fs::hard_link(&owner, root.join("b/alias.bin")).unwrap();
+    fs::hard_link(&owner, root.join("a/alias.bin")).unwrap();
+    let allocation = current_platform()
+        .file_space_usage(&owner, &fs::metadata(&owner).unwrap())
+        .allocated_bytes;
+    let root_text = current_platform().display_path(&root);
+    for _ in 0..3 {
+        let (result, diagnostics) =
+            StorageTraversal::analyze_path_with_diagnostics(Some(root_text.clone()), true, |_| {})
+                .unwrap();
+        assert_eq!(diagnostics.fast_path, "used");
+        assert_eq!(
+            result
+                .directory_hierarchy
+                .iter()
+                .find(|node| node.name == "a")
+                .unwrap()
+                .total_entry_count,
+            1
+        );
+        let owner_node = result
+            .directory_hierarchy
+            .iter()
+            .find(|node| node.name == "a")
+            .unwrap();
+        assert_eq!(owner_node.files.len(), 1);
+        assert_eq!(owner_node.files[0].name, "alias.bin");
+        assert_eq!(result.total_bytes, allocation);
+        assert_eq!(
+            result.entries.iter().map(|entry| entry.bytes).sum::<u64>(),
+            allocation
+        );
+        assert_eq!(
+            result
+                .entries
+                .iter()
+                .find(|entry| entry.name == "a")
+                .unwrap()
+                .bytes,
+            allocation
+        );
+        assert_eq!(
+            result
+                .entries
+                .iter()
+                .find(|entry| entry.name == "b")
+                .unwrap()
+                .bytes,
+            0
+        );
+        let child = crate::storage::analysis::index_projection::analysis_result(&root.join("a"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            child.entries.iter().map(|entry| entry.bytes).sum::<u64>(),
+            allocation
+        );
+        assert_eq!(
+            child.entries.iter().filter(|entry| entry.bytes > 0).count(),
+            1
+        );
+    }
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (aggregate, snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        crate::shared::clock::unix_time_ms(),
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        None,
+    )
+    .unwrap();
+    assert_eq!(aggregate.bytes, allocation);
+    assert_eq!(aggregate.file_count, 3);
+    assert_eq!(snapshot.directories[&root.join("a")].direct_file_count, 1);
+    assert_eq!(snapshot.directories[&root.join("b")].direct_file_count, 0);
+    assert_eq!(aggregate.logical_bytes, 3 * 1024 * 1024);
+    assert_eq!(snapshot.files[&root.join("a/owner.bin")].bytes, 0);
+    assert_eq!(snapshot.files[&root.join("b/alias.bin")].bytes, 0);
+    let fallback = crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+        &root,
+        aggregate,
+        &snapshot.directories,
+        &snapshot.files,
+        &[],
+        &mangodisk_platform::NameExclusions::default(),
+        1,
+    )
+    .unwrap();
+    let native = crate::storage::analysis::index_projection::analysis_result(&root)
+        .unwrap()
+        .unwrap();
+    let ownership = |result: &AnalysisResult| {
+        result
+            .shared_allocations
+            .iter()
+            .map(|group| {
+                (
+                    group.owner.clone(),
+                    group.bytes,
+                    group
+                        .files
+                        .iter()
+                        .map(|file| (file.path.clone(), file.bytes))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ownership(&fallback), ownership(&native));
+    assert_eq!(
+        fallback.shared_directories.len(),
+        native.shared_directories.len()
+    );
+
+    let outside = tempfile::tempdir().unwrap();
+    fs::hard_link(&owner, outside.path().join("outside.bin")).unwrap();
+    // A link outside the selected root does not suppress the allocation inside it.
+    let child = StorageTraversal::analyze_path_with_diagnostics(
+        Some(current_platform().display_path(&root.join("b"))),
+        true,
+        |_| {},
+    )
+    .unwrap()
+    .0;
+    assert_eq!(child.total_bytes, allocation);
+    // A child refresh must evict the ancestor rather than add shared allocation a second time.
+    assert!(
+        crate::storage::analysis::index_projection::analysis_result(&root)
+            .unwrap()
+            .is_none()
+    );
+    let parent = StorageTraversal::analyze_path_with_diagnostics(Some(root_text), false, |_| {})
+        .unwrap()
+        .0;
+    assert_eq!(parent.total_bytes, allocation);
+    // Deleting the charged alias requires a full snapshot rebuild, so the surviving link owns it.
+    fs::remove_file(root.join("a/alias.bin")).unwrap();
+    cache::remove_entry(
+        &root.join("a/alias.bin"),
+        mangodisk_platform::FileSpaceUsage {
+            allocated_bytes: allocation,
+            logical_bytes: 1024 * 1024,
+        },
+        1,
+        false,
+    );
+    assert!(
+        crate::storage::analysis::index_projection::analysis_result(&root)
+            .unwrap()
+            .is_none()
+    );
+    let refreshed = StorageTraversal::analyze_path_with_diagnostics(
+        Some(current_platform().display_path(&root)),
+        false,
+        |_| {},
+    )
+    .unwrap()
+    .0;
+    assert_eq!(refreshed.total_bytes, allocation);
+    cache::clear_all().unwrap();
+}
+
+#[test]
+fn hierarchy_counts_small_direct_items_without_recursive_descendants_or_empty_files() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    let branch = root.join("branch");
+    fs::create_dir_all(branch.join("child")).unwrap();
+    fs::create_dir(branch.join("empty-dir")).unwrap();
+    fs::write(branch.join("large.bin"), vec![5; 1024 * 1024]).unwrap();
+    fs::write(branch.join("empty.bin"), []).unwrap();
+    for index in 0..80 {
+        fs::write(branch.join(format!("small-{index}")), [3; 32]).unwrap();
+        fs::write(
+            branch.join("child").join(format!("nested-{index}")),
+            [4; 32],
+        )
+        .unwrap();
+    }
+    let result = StorageTraversal::analyze_path_with_progress(
+        Some(current_platform().display_path(&root)),
+        true,
+        |_| {},
+    )
+    .unwrap();
+    let node = result
+        .directory_hierarchy
+        .iter()
+        .find(|node| node.name == "branch")
+        .unwrap();
+    assert_eq!(
+        node.total_entry_count, 82,
+        "81 nonempty direct files plus one nonempty child directory"
+    );
+    assert!(node.files.len() + node.children.len() <= 64);
+    let child = crate::storage::analysis::index_projection::analysis_result(&branch)
+        .unwrap()
+        .unwrap();
+    assert_eq!(node.total_entry_count, child.total_entry_count as u64);
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (_, snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        crate::shared::clock::unix_time_ms(),
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        None,
+    )
+    .unwrap();
+    assert_eq!(snapshot.directories[&branch].direct_file_count, 81);
+    assert_eq!(
+        snapshot.directories[&branch.join("child")].direct_file_count,
+        80
+    );
+}
+
+#[test]
+fn hierarchy_projects_medium_files_below_large_file_floor_in_native_and_fallback_scans() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    cache::clear_all().unwrap();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    let branch = root.join("branch");
+    fs::create_dir(&branch).unwrap();
+    for index in 0..96 {
+        fs::write(
+            branch.join(format!("file-{index:03}")),
+            vec![3; 256 * 1024 + index * 4096],
+        )
+        .unwrap();
+    }
+    let result = StorageTraversal::analyze_path_with_progress(
+        Some(current_platform().display_path(&root)),
+        true,
+        |_| {},
+    )
+    .unwrap();
+    let node = result
+        .directory_hierarchy
+        .iter()
+        .find(|node| node.name == "branch")
+        .unwrap();
+    assert_eq!(
+        node.files.len(),
+        64,
+        "medium files must be available before area filtering"
+    );
+    assert_eq!(node.total_entry_count, 96);
+    assert_eq!(node.files[0].name, "file-095");
+    assert_eq!(node.files[63].name, "file-032");
+    assert!(node
+        .files
+        .iter()
+        .all(|file| file.bytes < LARGE_FILE_CANDIDATE_FLOOR_BYTES));
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (aggregate, snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        crate::shared::clock::unix_time_ms(),
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        None,
+    )
+    .unwrap();
+    let fallback = crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+        &root,
+        aggregate,
+        &snapshot.directories,
+        &snapshot.files,
+        &[],
+        &mangodisk_platform::NameExclusions::default(),
+        1,
+    )
+    .unwrap();
+    let fallback_node = fallback
+        .directory_hierarchy
+        .iter()
+        .find(|node| node.name == "branch")
+        .unwrap();
+    assert_eq!(fallback_node.files.len(), 64);
+    assert_eq!(fallback_node.files[0].name, "file-095");
+    assert_eq!(fallback_node.total_entry_count, 96);
+    assert_eq!(fallback.total_bytes, result.total_bytes);
+    cache::clear_all().unwrap();
+}
+
+#[test]
+#[cfg(unix)]
+fn native_analysis_reports_user_exclusions_like_portable_traversal() {
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    fs::create_dir(root.join("excluded")).unwrap();
+    fs::create_dir(root.join("branch")).unwrap();
+    fs::write(root.join("excluded/hidden"), [1; 32]).unwrap();
+    fs::write(root.join("branch/ignored.bin"), [1; 32]).unwrap();
+    fs::write(root.join("visible"), [1; 64]).unwrap();
+    let exclusions = StorageScanExclusions::resolve_options(
+        &root,
+        &crate::filesystem::ScanExclusionOptions {
+            paths: vec![root.join("excluded").to_string_lossy().into_owned()],
+            names: vec![mangodisk_platform::ScanNameExclusion {
+                name: "ignored.bin".into(),
+                kind: mangodisk_platform::ExcludedNameKind::File,
+            }],
+        },
+    )
+    .unwrap();
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let cancelled = AtomicBool::new(false);
+    let (portable, _) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        1,
+        None,
+        &progress,
+        &cancelled,
+        Some(&exclusions),
+    )
+    .unwrap();
+    let mut sink = IndexRecordSink::memory(None);
+    let (native, _) =
+        stream_fast_analysis_once(&root, 1, &progress, &cancelled, &exclusions, &mut sink)
+            .unwrap()
+            .expect("Unix native analysis should enumerate the real fixture");
+    assert_eq!(native.file_count, 1);
+    assert_eq!(native.file_count, portable.file_count);
+    assert_eq!(portable.omissions.excluded, 2);
+    assert_eq!(native.skipped_count, portable.skipped_count);
+    assert_eq!(native.omissions, portable.omissions);
+}
+
+#[test]
+#[cfg(unix)]
+fn analysis_coverage_distinguishes_unreadable_excluded_and_linked_scopes() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let _operation_lock = crate::shared::operation::test_operation_lock();
+    let fixture = tempfile::tempdir().unwrap();
+    let root = current_platform()
+        .canonicalize_no_links(fixture.path())
+        .unwrap();
+    let denied = root.join("denied");
+    fs::create_dir(&denied).unwrap();
+    fs::write(denied.join("hidden"), [1; 32]).unwrap();
+    struct Restore(PathBuf);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o700));
+        }
+    }
+    let _restore = Restore(denied.clone());
+    fs::set_permissions(&denied, fs::Permissions::from_mode(0o000)).unwrap();
+    assert_eq!(
+        fs::read_dir(&denied).unwrap_err().kind(),
+        std::io::ErrorKind::PermissionDenied
+    );
+    let excluded = root.join("excluded");
+    fs::create_dir(&excluded).unwrap();
+    fs::write(excluded.join("not-in-scope"), [1; 128]).unwrap();
+    symlink(&root, root.join("loop")).unwrap();
+    fs::write(root.join("visible"), [1; 64]).unwrap();
+    let exclusions =
+        StorageScanExclusions::resolve(&root, &[excluded.to_string_lossy().into_owned()]).unwrap();
+    let progress = Arc::new(ProgressTracker::new(0, |_| {}, 0));
+    let (aggregate, snapshot) = traverse_memory_only(
+        &root,
+        TraversalKind::Analysis(AnalysisScanMode::Standard),
+        1,
+        None,
+        &progress,
+        &AtomicBool::new(false),
+        Some(&exclusions),
+    )
+    .unwrap();
+    assert_eq!(aggregate.file_count, 1);
+    assert_eq!(aggregate.skipped_count, 3);
+    assert_eq!(aggregate.omissions.permission_denied, 1);
+    assert_eq!(aggregate.omissions.excluded, 1);
+    assert_eq!(aggregate.omissions.link_or_mount, 1);
+    assert_eq!(aggregate.omissions.read_errors, 0);
+    let result = crate::storage::analysis::index_projection::analysis_result_from_snapshot(
+        &root,
+        aggregate,
+        &snapshot.directories,
+        &snapshot.files,
+        exclusions.roots(),
+        exclusions.names(),
+        1,
+    )
+    .unwrap();
+    let unavailable = result
+        .entries
+        .iter()
+        .find(|entry| Path::new(&entry.path) == denied)
+        .unwrap();
+    assert_eq!(
+        unavailable.size_status,
+        crate::AnalysisEntrySizeStatus::Unavailable
+    );
+    assert_eq!(result.coverage.omissions.permission_denied, 1);
+    assert_eq!(result.coverage.omissions.total(), result.skipped_count);
+    assert!(result
+        .entries
+        .iter()
+        .find(|entry| entry.name == "visible")
+        .is_some_and(|entry| entry.size_status == crate::AnalysisEntrySizeStatus::Complete));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "executed explicitly by the FSEvents teardown crash reproduction"]
+fn real_repeated_analysis_cache_teardown_does_not_crash() {
+    for cycle in 0..512 {
+        analysis_parent_deletion_preserves_resolved_exclusions_on_repeated_scans();
+        if cycle % 32 == 0 {
+            println!("analysis lifecycle cycle={cycle}");
+        }
+    }
 }

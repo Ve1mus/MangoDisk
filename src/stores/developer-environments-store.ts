@@ -6,10 +6,10 @@ import type {
   HomebrewPackage,
   PythonEnvironment,
   PythonEnvironmentScan,
-} from '@/lib/models/developer-environments';
-import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/telemetry';
-import { DeveloperEnvironmentService } from '@/lib/services/developer-environment-service';
-import { LoggerService } from '@/lib/services/logger-service';
+} from '@/lib/models/applications/developer-environments';
+import { LOG_DOMAINS, LOG_EVENTS } from '@/lib/models/diagnostics/telemetry';
+import { DeveloperEnvironmentService } from '@/lib/services/applications/developer-environment-service';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
 
 import { useAppStore } from './app-store';
 

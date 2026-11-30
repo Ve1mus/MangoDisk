@@ -195,6 +195,7 @@ impl FeedbackDraftStore {
 #[serde(rename_all = "camelCase")]
 pub struct SubmitFeedbackRequest {
     pub request_id: String,
+    pub install_id: Option<String>,
     pub category: String,
     pub content: String,
     pub email: Option<String>,
@@ -216,6 +217,7 @@ pub struct SubmitFeedbackResult {
 struct FeedbackMetadata<'a> {
     schema_version: u8,
     request_id: &'a str,
+    install_id: Option<&'a str>,
     category: &'a str,
     content: &'a str,
     email: Option<&'a str>,
@@ -258,6 +260,7 @@ impl FeedbackSubmissionService {
         log_directory: &Path,
         app_version: &str,
         request: SubmitFeedbackRequest,
+        metadata: &mangodisk_core::http_client::OfficialRequestMetadata,
     ) -> Result<SubmitFeedbackResult, FeedbackError> {
         validate_submission(&request)?;
         let started_at = Instant::now();
@@ -288,6 +291,7 @@ impl FeedbackSubmissionService {
                 serde_json::to_string(&FeedbackMetadata {
                     schema_version: FEEDBACK_SCHEMA_VERSION,
                     request_id: &request.request_id,
+                    install_id: request.install_id.as_deref(),
                     category: &request.category,
                     content: request.content.trim(),
                     email: request
@@ -331,17 +335,8 @@ impl FeedbackSubmissionService {
             );
         }
 
-        let client = mangodisk_core::http_client::builder()
-            .connect_timeout(FEEDBACK_CONNECT_TIMEOUT)
-            .timeout(FEEDBACK_REQUEST_TIMEOUT)
-            .build()
-            .map_err(|_| FeedbackError::Network)?;
-        let response = client
-            .post(feedback_endpoint())
-            .multipart(form)
-            .send()
-            .await
-            .map_err(|_| FeedbackError::Network)?;
+        let client = client().build().map_err(|_| FeedbackError::Network)?;
+        let response = send(&client, &feedback_endpoint(), form, metadata).await?;
         if !response.status().is_success() {
             log::warn!(
                 "feedback_submission_rejected request_id={} status={}",
@@ -419,12 +414,39 @@ async fn prepare_feedback_submission(
     .map_err(|_| FeedbackError::DraftStorage)?
 }
 
+fn client() -> reqwest::ClientBuilder {
+    mangodisk_core::http_client::builder()
+        .connect_timeout(FEEDBACK_CONNECT_TIMEOUT)
+        .timeout(FEEDBACK_REQUEST_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
+}
+
+async fn send(
+    client: &reqwest::Client,
+    endpoint: &str,
+    form: Form,
+    metadata: &mangodisk_core::http_client::OfficialRequestMetadata,
+) -> Result<reqwest::Response, FeedbackError> {
+    super::client_request_metadata::log_request("feedback", metadata);
+    client
+        .post(endpoint)
+        .headers(metadata.headers())
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|_| FeedbackError::Network)
+}
+
 fn validate_submission(request: &SubmitFeedbackRequest) -> Result<(), FeedbackError> {
     // Rust `char` counts Unicode scalar values, while HTML maxlength and the
     // website API count UTF-16 code units. Use the wire contract's semantics.
     let content_length = request.content.trim().encode_utf16().count();
     let valid_category = matches!(request.category.as_str(), "issue" | "suggestion" | "other");
     if Uuid::parse_str(&request.request_id).is_err()
+        || request
+            .install_id
+            .as_deref()
+            .is_some_and(|id| Uuid::parse_str(id).is_err())
         || !valid_category
         || !(10..=5000).contains(&content_length)
         || request.locale.trim().is_empty()
@@ -569,9 +591,20 @@ fn attachment_matches_mime_type(mime_type: &str, data: &[u8]) -> bool {
         "image/webp" => {
             data.starts_with(b"RIFF") && data.get(8..12).is_some_and(|value| value == b"WEBP")
         }
+        "image/gif" => data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a"),
         "application/pdf" => data.starts_with(b"%PDF"),
-        "application/zip" => data.starts_with(b"PK\x03\x04") || data.starts_with(b"PK\x05\x06"),
-        "text/plain" => !data.contains(&0),
+        "application/zip"
+        | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        | "application/vnd.openxmlformats-officedocument.presentationml.presentation" => {
+            data.starts_with(b"PK\x03\x04") || data.starts_with(b"PK\x05\x06")
+        }
+        "application/msword" | "application/vnd.ms-excel" | "application/vnd.ms-powerpoint" => {
+            data.starts_with(&[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+        }
+        "application/rtf" => data.starts_with(b"{\\rtf"),
+        "text/plain" | "text/markdown" | "text/csv" | "application/json" | "application/yaml"
+        | "application/toml" => !data.contains(&0),
         _ => false,
     }
 }
@@ -585,6 +618,30 @@ mod tests {
         std::env::temp_dir().join(format!("mangodisk-feedback-{name}-{}", Uuid::new_v4()))
     }
 
+    #[tokio::test]
+    async fn real_feedback_transport_reuses_metadata_and_keeps_optional_identity_nonfatal() {
+        use crate::services::client_request_metadata::tests::{assert_headers, metadata, serve};
+        for install_id in [None, Some(uuid::Uuid::new_v4().to_string())] {
+            let mut metadata = metadata();
+            metadata.install_id = install_id;
+            let (url, server) = serve(|_| vec![("200 OK", b"{}".to_vec(), String::new())]);
+            let client = client().no_proxy().build().unwrap();
+            let response = send(
+                &client,
+                &url,
+                Form::new().text("payload", "fixture"),
+                &metadata,
+            )
+            .await
+            .unwrap();
+            assert_eq!(response.status(), reqwest::StatusCode::OK);
+            let requests = server.join().unwrap();
+            assert_headers(&requests[0], &metadata);
+            assert!(requests[0].contains("multipart/form-data; boundary="));
+            assert!(requests[0].contains("fixture"));
+        }
+    }
+
     #[test]
     fn attachment_validation_rejects_spoofed_images() {
         assert!(attachment_matches_mime_type("image/png", b"\x89PNGdata"));
@@ -594,6 +651,54 @@ mod tests {
             b"diagnostic text"
         ));
         assert!(!attachment_matches_mime_type("text/plain", b"binary\0data"));
+    }
+
+    #[test]
+    fn attachment_validation_accepts_documents_and_rejects_wrong_containers() {
+        for mime_type in [
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ] {
+            assert!(attachment_matches_mime_type(mime_type, b"PK\x03\x04data"));
+            assert!(!attachment_matches_mime_type(mime_type, b"plain text"));
+        }
+        for mime_type in [
+            "application/msword",
+            "application/vnd.ms-excel",
+            "application/vnd.ms-powerpoint",
+        ] {
+            assert!(attachment_matches_mime_type(
+                mime_type,
+                b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1data"
+            ));
+            assert!(!attachment_matches_mime_type(mime_type, b"PK\x03\x04data"));
+        }
+        for mime_type in [
+            "text/markdown",
+            "text/csv",
+            "application/json",
+            "application/yaml",
+            "application/toml",
+        ] {
+            assert!(attachment_matches_mime_type(mime_type, b"diagnostic text"));
+            assert!(!attachment_matches_mime_type(mime_type, b"binary\0data"));
+        }
+        assert!(attachment_matches_mime_type(
+            "application/rtf",
+            b"{\\rtf1 report}"
+        ));
+        assert!(!attachment_matches_mime_type(
+            "application/rtf",
+            b"plain text"
+        ));
+        assert!(attachment_matches_mime_type("image/gif", b"GIF89adata"));
+        assert!(attachment_matches_mime_type("image/gif", b"GIF87adata"));
+        assert!(!attachment_matches_mime_type("image/gif", b"not an image"));
+        assert!(!attachment_matches_mime_type(
+            "application/octet-stream",
+            b"data"
+        ));
     }
 
     #[test]
@@ -707,9 +812,32 @@ mod tests {
     }
 
     #[test]
+    fn metadata_serializes_the_existing_installation_identity() {
+        let install_id = Uuid::new_v4().to_string();
+        let mut metadata = FeedbackMetadata {
+            schema_version: FEEDBACK_SCHEMA_VERSION,
+            request_id: "2e71a0e7-ae6d-4f65-b67f-1910c90e4473",
+            install_id: Some(&install_id),
+            category: "issue",
+            content: "A useful feedback report",
+            email: None,
+            platform: "macos",
+            architecture: "aarch64",
+            app_version: "1.1.5",
+            os_version: "15.7".into(),
+            locale: "en-US",
+        };
+        let value = serde_json::to_value(&metadata).unwrap();
+        assert_eq!(value["installId"], install_id);
+        metadata.install_id = None;
+        assert!(serde_json::to_value(&metadata).unwrap()["installId"].is_null());
+    }
+
+    #[test]
     fn submission_validation_matches_the_website_contract() {
         let mut request = SubmitFeedbackRequest {
             request_id: Uuid::new_v4().to_string(),
+            install_id: Some(Uuid::new_v4().to_string()),
             category: "issue".into(),
             content: "A useful feedback report".into(),
             email: Some("person@example.com".into()),
@@ -717,6 +845,14 @@ mod tests {
             include_logs: true,
             attachment_tokens: Vec::new(),
         };
+        assert!(validate_submission(&request).is_ok());
+
+        request.install_id = Some("invalid-install-id".into());
+        assert!(matches!(
+            validate_submission(&request),
+            Err(FeedbackError::InvalidSubmission)
+        ));
+        request.install_id = None;
         assert!(validate_submission(&request).is_ok());
 
         request.email = Some("person@team@example.com".into());

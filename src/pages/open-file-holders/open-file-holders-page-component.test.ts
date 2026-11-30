@@ -5,17 +5,17 @@ import { createI18n } from 'vue-i18n';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Page from './index.vue';
-import type { OpenFileHoldersResult } from '@/lib/models/open-file-holders';
-import { OpenFileHolderService } from '@/lib/services/open-file-holder-service';
+import type { OpenFileHoldersResult } from '@/lib/models/filesystem/open-file-holders';
+import { OpenFileHolderService } from '@/lib/services/filesystem/open-file-holder-service';
 import en from '@/locales/en-US.json';
 
-vi.mock('@/lib/services/open-file-holder-service', () => ({
+vi.mock('@/lib/services/filesystem/open-file-holder-service', () => ({
   OpenFileHolderService: { find: vi.fn(), close: vi.fn() },
 }));
-vi.mock('@/lib/services/folder-selection-service', () => ({ FolderSelectionService: { select: vi.fn() } }));
-vi.mock('@/lib/services/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
-vi.mock('@/lib/services/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
-vi.mock('@/lib/services/operating-system-service', () => ({
+vi.mock('@/lib/services/storage/folder-selection-service', () => ({ FolderSelectionService: { select: vi.fn() } }));
+vi.mock('@/lib/services/filesystem/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
+vi.mock('@/lib/services/diagnostics/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
+vi.mock('@/lib/services/settings/operating-system-service', () => ({
   OperatingSystemService: { isMacOs: () => true, isWindows: () => false, isLinux: () => false },
 }));
 

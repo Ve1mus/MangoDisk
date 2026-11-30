@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import MdIconTrend from '@/components/icons/md-icon-trend.vue';
-import type { TrendPoint } from '@/lib/models/system-resources';
+import type { TrendPoint } from '@/lib/models/system-resources/system-resources';
 import { ResourceTrendTimeline } from './resource-trend-timeline';
 import { ResourceTrendScale } from './resource-trend-scale';
 
 const props = withDefaults(
   defineProps<{
-    metric: 'cpu' | 'memory' | 'network' | 'disk';
+    metric: 'cpu' | 'gpu' | 'memory' | 'network' | 'disk' | 'temperature' | 'power';
     history: TrendPoint[];
     observedAtMs: number;
     label: string;
@@ -15,6 +15,7 @@ const props = withDefaults(
   }>(),
   { active: true }
 );
+const slots = defineSlots<{ scale?: (props: { ceiling: number }) => unknown }>();
 const timeline = new ResourceTrendTimeline();
 const offset = ref(0);
 const points = shallowRef<TrendPoint[]>([]);
@@ -22,8 +23,13 @@ const ceiling = ref(1);
 const scale = new ResourceTrendScale();
 const amplitude = ref(1);
 const bidirectional = computed(() => props.metric === 'network' || props.metric === 'disk');
-const interval = computed(() => (props.metric === 'memory' ? 3000 : props.metric === 'network' ? 1000 : 2000));
+const dynamicScale = computed(() => bidirectional.value || props.metric === 'power');
+const interval = computed(() =>
+  props.metric === 'temperature' ? 4000 : props.metric === 'memory' ? 3000 : props.metric === 'network' ? 1000 : 2000
+);
 const series = computed(() => {
+  // One missed two-second power sample must leave a gap; allow normal sampling jitter.
+  const gapLimit = interval.value * (props.metric === 'power' ? 1.5 : 2);
   const channels = !bidirectional.value
     ? [{ secondary: false, color: 'var(--primary)' }]
     : [
@@ -41,7 +47,8 @@ const series = computed(() => {
       }
       // Leave missing samples blank instead of drawing a misleading bridge over
       // disconnected periods. The retained edge sample scrolls out with its line.
-      if (!segments.length || previous === null || point.sampledAtMs - previous > interval.value * 2) segments.push([]);
+      if (!segments.length || previous === null || point.gapBefore || point.sampledAtMs - previous > gapLimit)
+        segments.push([]);
       segments.at(-1)!.push({
         x: timeline.position(point.sampledAtMs),
         y: bidirectional.value
@@ -80,7 +87,7 @@ function paint(clock = performance.now()) {
   // Move vector geometry instead of translating a cached bitmap. Fractional CSS
   // layer offsets can blur thin strokes in WebView2 at Windows display scaling.
   offset.value = timeline.offset(clock);
-  amplitude.value = bidirectional.value ? scale.amplitude(clock) : 1;
+  amplitude.value = dynamicScale.value ? scale.amplitude(clock) : 1;
 }
 function animate() {
   frame = 0;
@@ -133,8 +140,10 @@ function sync() {
   const clock = performance.now();
   timeline.accept(props.history, props.observedAtMs || props.history.at(-1)?.sampledAtMs || 0, clock, interval.value);
   points.value = timeline.points;
-  if (!bidirectional.value) ceiling.value = 100;
-  else {
+  if (!dynamicScale.value) {
+    const peak = Math.max(100, ...points.value.map(point => point.primary).filter(Number.isFinite));
+    ceiling.value = props.metric === 'temperature' ? Math.ceil(peak / 20) * 20 : 100;
+  } else {
     const peak = Math.max(
       1,
       ...points.value.flatMap(point => [point.primary, point.secondary ?? 0]).filter(Number.isFinite)
@@ -145,7 +154,7 @@ function sync() {
   }
   // The new geometry and its compensating scale must update in the same Vue
   // render. Subsequent frames adjust one SVG group, retaining non-scaling strokes.
-  amplitude.value = bidirectional.value ? scale.amplitude(clock) : 1;
+  amplitude.value = dynamicScale.value ? scale.amplitude(clock) : 1;
   if (!points.value.length) stop();
   // Positions and a rebased strip transform must reach the same paint together.
   void nextTick(() => {
@@ -182,8 +191,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="resource-trend" :class="[metric, { bidirectional }]" role="img" :aria-label="label">
+    <div v-if="slots.scale && points.length" class="trend-scale" aria-hidden="true">
+      <span class="scale-range"><slot name="scale" :ceiling="ceiling" /></span>
+    </div>
     <div class="trend-strip">
-      <MdIconTrend :series="series" :amplitude="amplitude" :offset="offset" />
+      <MdIconTrend :series="series" :amplitude="amplitude" :offset="offset" :origin="metric === 'power' ? 100 : 50" />
     </div>
   </div>
 </template>
@@ -200,6 +212,9 @@ onBeforeUnmount(() => {
 .bidirectional {
   border-bottom: 0;
 }
+.temperature {
+  height: 36px;
+}
 .bidirectional::before {
   content: '';
   position: absolute;
@@ -211,5 +226,20 @@ onBeforeUnmount(() => {
 .trend-strip {
   position: absolute;
   inset: 0;
+}
+.trend-scale {
+  position: absolute;
+  inset: 4px 6px;
+  z-index: 1;
+  pointer-events: none;
+  font-size: 9px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.scale-range {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--muted-foreground);
 }
 </style>

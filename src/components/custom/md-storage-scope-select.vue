@@ -8,12 +8,13 @@ import MdTooltip from '@/components/custom/md-tooltip.vue';
 import MdIcon from '@/components/icons/md-icon.vue';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { DiskInfo } from '@/lib/models/disk';
-import { ICON_NAMES } from '@/lib/models/ui';
-import { FileManagerService } from '@/lib/services/file-manager-service';
-import { FolderSelectionService } from '@/lib/services/folder-selection-service';
-import { findStandardScanFolderByPath, type StandardScanFolder } from '@/lib/services/standard-scan-folder-service';
-import * as PathUtils from '@/lib/utils/path';
+import type { VolumeInfo } from '@/lib/models/storage/volume';
+import { ICON_NAMES } from '@/lib/models/presentation/ui';
+import { FileManagerService } from '@/lib/services/filesystem/file-manager-service';
+import { FolderSelectionService } from '@/lib/services/storage/folder-selection-service';
+import { findStandardScanFolderByPath } from '@/lib/utils/storage/standard-scan-folder';
+import { type StandardScanFolder } from '@/lib/models/storage/standard-scan-folder';
+import * as PathUtils from '@/lib/utils/filesystem/path';
 
 const { t } = useI18n({ useScope: 'global' });
 
@@ -21,7 +22,7 @@ const props = withDefaults(
   defineProps<{
     modelValue: string | string[];
     multiple?: boolean;
-    disks: DiskInfo[];
+    disks: VolumeInfo[];
     recentFolders?: string[];
     standardFolders?: StandardScanFolder[];
     disabled?: boolean;
@@ -358,7 +359,7 @@ watch(() => props.modelValue, closeTooltips);
                   :path="folder.path"
                   :name="t(`folderPicker.standardFolders.${folder.id}`)"
                   directory
-                  directory-mode="path"
+                  directory-mode="generic"
                   compact
                 />
                 <span class="min-w-0 flex-1 truncate">

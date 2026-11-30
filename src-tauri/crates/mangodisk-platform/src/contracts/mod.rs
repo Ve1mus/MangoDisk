@@ -1,8 +1,13 @@
 mod name_exclusions;
 pub use name_exclusions::{ExcludedNameKind, NameExclusions, ScanNameExclusion};
 mod ai_models;
+mod application_dates;
 mod application_identity;
 mod applications;
+pub use application_dates::{
+    ApplicationDate, ApplicationDatePrecision, ApplicationDateReadStatus, ApplicationDateRecord,
+    ApplicationDateSource, ApplicationDateTarget, ApplicationDates,
+};
 pub use application_identity::{
     ApplicationIdentityMetadata, ApplicationSigningKind, ApplicationSigningMetadata,
 };
@@ -63,13 +68,14 @@ pub use processes::{
 #[cfg(not(target_os = "linux"))]
 pub(crate) use scan::FilesystemChangeMonitorBackend;
 pub use scan::{
-    DirectoryEntryIdentities, FastAnalysisQuery, FastAnalysisRecord, FastAnalysisScanError,
-    FastAnalysisSummary, FileSpaceUsage, FilesystemChangeImpactError,
+    DirectoryEntryIdentities, FastAnalysisFile, FastAnalysisQuery, FastAnalysisRecord,
+    FastAnalysisScanError, FastAnalysisSummary, FileSpaceUsage, FilesystemChangeImpactError,
     FilesystemChangeImpactOutcome, FilesystemChangeImpactPlan, FilesystemChangeImpactSummary,
     FilesystemChangeImpactUnavailable, FilesystemChangeMonitor, FilesystemChangeStatus,
     FilesystemChangeToken, LargeFileCandidateScanError, LargeFileCandidateSummary,
     PhysicalFileIdentity, ProjectMarkerCandidateProgress, ProjectMarkerCandidateQuery,
-    ProjectMarkerCandidateScanError, ProjectMarkerCandidateSummary, ScanPurpose, SkipReason,
+    ProjectMarkerCandidateScanError, ProjectMarkerCandidateSummary, ScanOmissionCounts,
+    ScanPurpose, SkipReason,
 };
 pub use startup::{
     PlatformStartupArtifact, PlatformStartupChangeRequest, PlatformStartupChangeResult,

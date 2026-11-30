@@ -10,11 +10,18 @@ import {
   AppWindow,
   AppWindowMac,
   BrainCircuit,
+  Battery,
+  BatteryCharging,
+  BatteryFull,
+  BatteryLow,
+  BatteryMedium,
   BrushCleaning,
   Bug,
   ChartPie,
   Check,
   Clock,
+  Clipboard,
+  ClipboardClock,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
@@ -34,6 +41,7 @@ import {
   FileArchive,
   FileAudio,
   FileCode2,
+  FileClock,
   FileCog,
   FileImage,
   FileSearch,
@@ -44,6 +52,7 @@ import {
   FolderClock,
   FolderOpen,
   FolderPlus,
+  FolderSearch,
   FolderX,
   FunnelX,
   Gamepad2,
@@ -55,6 +64,7 @@ import {
   Languages,
   LayoutGrid,
   List,
+  ListStart,
   LockKeyhole,
   Mail,
   MapPin,
@@ -63,11 +73,14 @@ import {
   Package,
   PackageMinus,
   PackageX,
+  Palette,
   Paperclip,
   PanelLeftClose,
   PanelLeftOpen,
   Presentation,
   Power,
+  Plug,
+  Printer,
   RefreshCw,
   Rocket,
   ScanSearch,
@@ -77,6 +90,7 @@ import {
   Square,
   Sparkles,
   SunMoon,
+  TextCursorInput,
   Trash2,
   Video,
   Wallpaper,
@@ -150,6 +164,10 @@ import {
   siDocker,
   siDuckduckgo,
   siEa,
+  siElectronbuilder,
+  siHeliumbrowser,
+  siPuppeteer,
+  siZenbrowser,
   siElixir,
   siErlang,
   siGimp,
@@ -188,10 +206,13 @@ import {
 import { computed, type Component } from 'vue';
 
 import MdIcon360Browser from '@/components/icons/md-icon-360-browser.vue';
+import MdIconVesktop from '@/components/icons/md-icon-vesktop.vue';
 import MdIconAdobe from '@/components/icons/md-icon-adobe.vue';
 import MdIconAiModel from '@/components/icons/md-icon-ai-model.vue';
 import MdIconBaiduNetdisk from '@/components/icons/md-icon-baidu-netdisk.vue';
 import MdIconBrave from '@/components/icons/md-icon-brave.vue';
+import MdIconCarbonChartSunburst from '@/components/icons/md-icon-carbon-chart-sunburst.vue';
+import MdIconCarbonChartTreemap from '@/components/icons/md-icon-carbon-chart-treemap.vue';
 import MdIconClaude from '@/components/icons/md-icon-claude.vue';
 import MdIconDingtalk from '@/components/icons/md-icon-dingtalk.vue';
 import MdIconDropbox from '@/components/icons/md-icon-dropbox.vue';
@@ -202,6 +223,7 @@ import MdIconGitMind from '@/components/icons/md-icon-gitmind.vue';
 import MdIconIqiyi from '@/components/icons/md-icon-iqiyi.vue';
 import MdIconLark from '@/components/icons/md-icon-lark.vue';
 import MdIconLinuxFolder from '@/components/icons/md-icon-linux-folder.vue';
+import MdIconProcess from '@/components/icons/md-icon-process.vue';
 import MdIconLobsterAi from '@/components/icons/md-icon-lobsterai.vue';
 import MdIconManus from '@/components/icons/md-icon-manus.vue';
 import MdIconNotion from '@/components/icons/md-icon-notion.vue';
@@ -218,8 +240,8 @@ import MdIconXmind from '@/components/icons/md-icon-xmind.vue';
 import MdIconXunlei from '@/components/icons/md-icon-xunlei.vue';
 import MdIconYoudaoNote from '@/components/icons/md-icon-youdao-note.vue';
 import MdIconYouku from '@/components/icons/md-icon-youku.vue';
-import type { IconName } from '@/lib/models/ui';
-import { LoggerService } from '@/lib/services/logger-service';
+import type { IconName } from '@/lib/models/presentation/ui';
+import { LoggerService } from '@/lib/services/diagnostics/logger-service';
 
 type IconFamily = 'custom' | 'lucide' | 'simpleBrand' | 'tabler';
 interface IconDefinition {
@@ -250,8 +272,12 @@ const iconMap: Record<IconName, IconDefinition> = {
   wrench: lucide(Wrench),
   brushCleaning: lucide(BrushCleaning),
   chartPie: lucide(ChartPie),
+  chartSunburst: custom(MdIconCarbonChartSunburst),
+  chartTreemap: custom(MdIconCarbonChartTreemap),
   fileSearch: lucide(FileSearch),
   copy: lucide(Copy),
+  clipboard: lucide(Clipboard),
+  clipboardClock: lucide(ClipboardClock),
   clock: lucide(Clock),
   history: lucide(History),
   settings: lucide(Settings),
@@ -271,12 +297,16 @@ const iconMap: Record<IconName, IconDefinition> = {
   search: lucide(Search),
   grid: lucide(LayoutGrid),
   list: lucide(List),
+  listStart: lucide(ListStart),
   filterX: lucide(FunnelX),
   folder: lucide(Folder),
   linuxFolder: custom(MdIconLinuxFolder),
   folderOpen: lucide(FolderOpen),
+  folderClock: lucide(FolderClock),
+  folderSearch: lucide(FolderSearch),
   folderPlus: lucide(FolderPlus),
   file: lucide(File),
+  fileClock: lucide(FileClock),
   fileText: lucide(FileText),
   fileSpreadsheet: lucide(FileSpreadsheet),
   filePresentation: lucide(Presentation),
@@ -300,11 +330,15 @@ const iconMap: Record<IconName, IconDefinition> = {
   external: lucide(ExternalLink),
   languages: lucide(Languages),
   theme: lucide(SunMoon),
+  palette: lucide(Palette),
   close: lucide(X),
   database: lucide(Database),
   code: lucide(CodeXml),
   brainCircuit: lucide(BrainCircuit),
   application: lucide(AppWindow),
+  printer: lucide(Printer),
+  textCursorInput: lucide(TextCursorInput),
+  process: custom(MdIconProcess),
   menuBar: lucide(AppWindowMac),
   taskbar: tabler(IconLayoutBottombarFilled),
   circleUserRound: lucide(CircleUserRound),
@@ -351,6 +385,7 @@ const iconMap: Record<IconName, IconDefinition> = {
   brandDart: simpleBrand(siDart),
   brandDeno: tabler(IconBrandDeno),
   brandDiscord: tabler(IconBrandDiscord),
+  brandVesktop: custom(MdIconVesktop),
   brandDocker: simpleBrand(siDocker),
   brandDropbox: custom(MdIconDropbox),
   brandDuckDuckGo: simpleBrand(siDuckduckgo),
@@ -358,6 +393,10 @@ const iconMap: Record<IconName, IconDefinition> = {
   brandElixir: simpleBrand(siElixir),
   brandErlang: simpleBrand(siErlang),
   brandElectron: custom(MdIconElectron),
+  brandElectronBuilder: simpleBrand(siElectronbuilder),
+  brandHelium: simpleBrand(siHeliumbrowser),
+  brandPuppeteer: simpleBrand(siPuppeteer),
+  brandZen: simpleBrand(siZenbrowser),
   brandEdge: tabler(IconBrandEdge),
   brandFigma: tabler(IconBrandFigma),
   brandFirefox: tabler(IconBrandFirefox),
@@ -446,6 +485,12 @@ const iconMap: Record<IconName, IconDefinition> = {
   mail: lucide(Mail),
   scan: lucide(ScanSearch),
   startup: lucide(Power),
+  battery: lucide(Battery),
+  batteryCharging: lucide(BatteryCharging),
+  batteryFull: lucide(BatteryFull),
+  batteryLow: lucide(BatteryLow),
+  batteryMedium: lucide(BatteryMedium),
+  plug: lucide(Plug),
   zap: lucide(Zap),
   trash: lucide(Trash2),
   video: lucide(Video),

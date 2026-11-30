@@ -5,17 +5,19 @@ import { createI18n } from 'vue-i18n';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Page from './index.vue';
-import type { MemoryAnalysis } from '@/lib/models/memory-analysis';
-import { MemoryAnalysisService } from '@/lib/services/memory-analysis-service';
-import { ResidentService } from '@/lib/services/resident-service';
+import type { MemoryAnalysis } from '@/lib/models/system-resources/memory-analysis';
+import { MemoryAnalysisService } from '@/lib/services/system-resources/memory-analysis-service';
+import { ResidentService } from '@/lib/services/resident/resident-service';
 import en from '@/locales/en-US.json';
 import ru from '@/locales/ru-RU.json';
 
-vi.mock('@/lib/services/memory-analysis-service', () => ({ MemoryAnalysisService: { analyze: vi.fn() } }));
-vi.mock('@/lib/services/resident-service', () => ({ ResidentService: { quitApplication: vi.fn() } }));
-vi.mock('@/lib/services/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
-vi.mock('@/lib/services/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
-vi.mock('@/lib/services/operating-system-service', () => ({
+vi.mock('@/lib/services/system-resources/memory-analysis-service', () => ({
+  MemoryAnalysisService: { analyze: vi.fn() },
+}));
+vi.mock('@/lib/services/resident/resident-service', () => ({ ResidentService: { quitApplication: vi.fn() } }));
+vi.mock('@/lib/services/filesystem/file-manager-service', () => ({ FileManagerService: { reveal: vi.fn() } }));
+vi.mock('@/lib/services/diagnostics/logger-service', () => ({ LoggerService: { warn: vi.fn() } }));
+vi.mock('@/lib/services/settings/operating-system-service', () => ({
   OperatingSystemService: { isMacOs: () => true, isWindows: () => false, isLinux: () => false },
 }));
 

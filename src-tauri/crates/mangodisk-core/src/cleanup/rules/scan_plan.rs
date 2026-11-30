@@ -388,7 +388,7 @@ fn interleave_tasks_by_rule(tasks: Vec<RootScanTask>) -> Vec<RootScanTask> {
             .push(task);
     }
     for tasks in groups.values_mut() {
-        tasks.sort_by(|left, right| path_identity(&left.root).cmp(&path_identity(&right.root)));
+        tasks.sort_by_key(|task| path_identity(&task.root));
     }
     let mut groups = groups
         .into_iter()
@@ -923,7 +923,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "mangodisk-custom-owner-{}-{}",
             std::process::id(),
-            crate::filesystem::metadata::now_ms()
+            crate::shared::clock::unix_time_ms()
         ));
         let catalog_root = root.join("logs");
         let log_file = catalog_root.join("application.log");
