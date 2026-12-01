@@ -119,7 +119,8 @@
     "settings": "Einstellungen",
     "developer-environments": "Entwicklerumgebungen",
     "open-file-holders": "Geöffnete Dateien",
-    "memory-analysis": "Arbeitsspeicher"
+    "memory-analysis": "Arbeitsspeicher",
+    "stale-agent-sessions": "Agent-Sitzungen"
   },
   "fullDiskAccessGuidance": {
     "summary": "Überprüfen Sie den Festplattenzugriff",
@@ -4879,6 +4880,46 @@
     "processCount": "{count} Prozesse",
     "moreFiles": "und {count} weitere",
     "helperBadge": "Helfer"
+  },
+  "staleAgentSessions": {
+    "title": "Agent-Sitzungen",
+    "subtitle": "Findet vergessene KI-Agent-Sitzungen und ihre MCP-Server, die im Hintergrund weiter Speicher belegen",
+    "scan": "Scannen",
+    "rescan": "Erneut scannen",
+    "scanning": "Scan läuft…",
+    "idleTitle": "Vergessene Agent-Sitzungen finden",
+    "idleDescription": "MangoDisk sucht nach Sitzungen von Claude, Codex, Gemini, Aider und ähnlichen sowie nach MCP-Servern, die seit Tagen ungenutzt laufen",
+    "emptyTitle": "Keine vergessenen Sitzungen",
+    "emptyDescription": "Außerhalb von Apps läuft keine Agent-Sitzung, die älter als 3 Tage und ungenutzt ist",
+    "unsupportedTitle": "Auf diesem System nicht verfügbar",
+    "unsupportedDescription": "Die Erkennung von Agent-Sitzungen ist nur unter macOS verfügbar",
+    "criteriaNotice": "Angezeigt werden nur Sitzungen, die mindestens 3 Tage alt sind, beim Scan ungenutzt waren und unter keiner App, auch keiner Terminal-App, laufen",
+    "summary": "{sessions} Sitzungen · {processes} Prozesse · {memory}",
+    "age": "{days} Tage alt",
+    "children": "{count} Unterprozesse",
+    "pid": "PID {pid}",
+    "terminate": "Sitzung beenden",
+    "confirmTitle": "Diese Sitzung beenden?",
+    "confirmDescription": "MangoDisk fordert {count} Prozesse zum Beenden auf, Unterprozesse zuerst, und beendet alle, die nicht reagieren, zwangsweise. Nicht gespeicherte Arbeit darin geht verloren",
+    "resultCompleted": "Die Sitzung wurde beendet",
+    "resultPartial": "Einige Prozesse laufen noch",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "MCP-Server"
+    },
+    "outcome": {
+      "terminated": "Beendet",
+      "killed": "Zwangsweise beendet",
+      "alreadyExited": "Bereits beendet",
+      "identityChanged": "Übersprungen: Die Prozess-ID gehört jetzt zu einem anderen Prozess",
+      "failed": "Konnte nicht beendet werden",
+      "stillRunning": "Läuft noch"
+    }
   },
   "memoryAnalysis": {
     "title": "Arbeitsspeicher",

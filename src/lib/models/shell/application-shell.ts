@@ -70,6 +70,7 @@ export const PAGE_IDS = {
   developerEnvironments: 'developer-environments',
   openFileHolders: 'open-file-holders',
   memoryAnalysis: 'memory-analysis',
+  staleAgentSessions: 'stale-agent-sessions',
   history: 'history',
   settings: 'settings',
 } as const;
@@ -82,8 +83,8 @@ const LINUX_UNAVAILABLE_PAGES: ReadonlySet<PageId> = new Set([
   PAGE_IDS.systemOptimization,
 ]);
 
-/** Pages backed by a macOS-only platform adapter (`lsof`). */
-const MACOS_ONLY_PAGES: ReadonlySet<PageId> = new Set([PAGE_IDS.openFileHolders]);
+/** Pages backed by a macOS-only platform adapter (`lsof`, process table). */
+const MACOS_ONLY_PAGES: ReadonlySet<PageId> = new Set([PAGE_IDS.openFileHolders, PAGE_IDS.staleAgentSessions]);
 
 /**
  * Keeps navigation aligned with capabilities that have an actual platform
@@ -120,6 +121,7 @@ export const PRIMARY_NAV_GROUPS = [
       { id: PAGE_IDS.developerEnvironments, icon: ICON_NAMES.package },
       { id: PAGE_IDS.openFileHolders, icon: ICON_NAMES.fileSearch },
       { id: PAGE_IDS.memoryAnalysis, icon: ICON_NAMES.memory },
+      { id: PAGE_IDS.staleAgentSessions, icon: ICON_NAMES.process },
       { id: PAGE_IDS.systemOptimization, icon: ICON_NAMES.systemOptimization },
       { id: PAGE_IDS.systemMaintenance, icon: ICON_NAMES.systemMaintenance },
     ],

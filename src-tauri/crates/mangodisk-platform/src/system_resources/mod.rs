@@ -20,7 +20,7 @@ pub mod network;
 pub mod power;
 pub mod process_cpu;
 #[cfg(target_os = "macos")]
-mod process_cpu_macos;
+pub(crate) mod process_cpu_macos;
 #[cfg(target_os = "macos")]
 mod process_snapshot_macos;
 #[cfg(windows)]

@@ -21,6 +21,7 @@ pub(crate) mod open_file_holders;
 pub(crate) mod permanent_delete;
 pub(crate) mod privacy;
 pub(crate) mod resident;
+pub(crate) mod stale_agent_sessions;
 pub(crate) mod startup;
 pub(crate) mod system_maintenance;
 pub(crate) mod system_settings;

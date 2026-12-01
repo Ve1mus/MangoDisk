@@ -52,6 +52,7 @@ import { useLargeFilesStore } from '@/stores/large-files-store';
 import { useMemoryAnalysisStore } from '@/stores/memory-analysis-store';
 import { useOpenFileHoldersStore } from '@/stores/open-file-holders-store';
 import { usePrivacyStore } from '@/stores/privacy-store';
+import { useStaleAgentSessionsStore } from '@/stores/stale-agent-sessions-store';
 import { useStorageScopeStore } from '@/stores/storage-scope-store';
 import { useStartupStore } from '@/stores/startup-store';
 import { useSystemSettingsStore } from '@/stores/system-settings-store';
@@ -83,6 +84,7 @@ const loadMemoryAnalysisPage = () => import('@/pages/memory-analysis/index.vue')
 const loadOpenFileHoldersPage = () => import('@/pages/open-file-holders/index.vue');
 const loadPrivacyPage = () => import('@/pages/privacy/index.vue');
 const loadSettingsPage = () => import('@/pages/settings/index.vue');
+const loadStaleAgentSessionsPage = () => import('@/pages/stale-agent-sessions/index.vue');
 const loadStartupPage = () => import('@/pages/startup/index.vue');
 const loadSystemOptimizationPage = () => import('@/pages/system-optimization/index.vue');
 const loadSystemMaintenancePage = () => import('@/pages/system-maintenance/index.vue');
@@ -97,6 +99,7 @@ const pageLoaders: Partial<Record<PageId, () => Promise<unknown>>> = {
   [PAGE_IDS.openFileHolders]: loadOpenFileHoldersPage,
   [PAGE_IDS.privacy]: loadPrivacyPage,
   [PAGE_IDS.settings]: loadSettingsPage,
+  [PAGE_IDS.staleAgentSessions]: loadStaleAgentSessionsPage,
   [PAGE_IDS.startup]: loadStartupPage,
   [PAGE_IDS.systemOptimization]: loadSystemOptimizationPage,
   [PAGE_IDS.systemMaintenance]: loadSystemMaintenancePage,
@@ -111,6 +114,7 @@ const MemoryAnalysisPage = defineAsyncComponent(loadMemoryAnalysisPage);
 const OpenFileHoldersPage = defineAsyncComponent(loadOpenFileHoldersPage);
 const PrivacyPage = defineAsyncComponent(loadPrivacyPage);
 const SettingsPage = defineAsyncComponent(loadSettingsPage);
+const StaleAgentSessionsPage = defineAsyncComponent(loadStaleAgentSessionsPage);
 const StartupPage = defineAsyncComponent(loadStartupPage);
 const SystemOptimizationPage = defineAsyncComponent(loadSystemOptimizationPage);
 const SystemMaintenancePage = defineAsyncComponent(loadSystemMaintenancePage);
@@ -164,6 +168,7 @@ const duplicateFilesStore = useDuplicateFilesStore();
 const developerEnvironmentsStore = useDeveloperEnvironmentsStore();
 const memoryAnalysisStore = useMemoryAnalysisStore();
 const openFileHoldersStore = useOpenFileHoldersStore();
+const staleAgentSessionsStore = useStaleAgentSessionsStore();
 const storageScopeStore = useStorageScopeStore();
 const startupStore = useStartupStore();
 const systemSettingsStore = useSystemSettingsStore();
@@ -262,6 +267,7 @@ const busyPages = computed<PageId[]>(() => [
   ...(developerEnvironmentsStore.busy ? [PAGE_IDS.developerEnvironments] : []),
   ...(memoryAnalysisStore.analyzing ? [PAGE_IDS.memoryAnalysis] : []),
   ...(openFileHoldersStore.busy ? [PAGE_IDS.openFileHolders] : []),
+  ...(staleAgentSessionsStore.busy ? [PAGE_IDS.staleAgentSessions] : []),
   ...(historyStore.loading ? [PAGE_IDS.history] : []),
 ]);
 
@@ -919,6 +925,7 @@ async function cancelDeepCleanup() {
         <DeveloperEnvironmentsPage v-else-if="store.currentPage === PAGE_IDS.developerEnvironments" />
         <OpenFileHoldersPage v-else-if="store.currentPage === PAGE_IDS.openFileHolders" />
         <MemoryAnalysisPage v-else-if="store.currentPage === PAGE_IDS.memoryAnalysis" />
+        <StaleAgentSessionsPage v-else-if="store.currentPage === PAGE_IDS.staleAgentSessions" />
         <HistoryPage
           v-else-if="store.currentPage === PAGE_IDS.history"
           :history="localizedHistory"

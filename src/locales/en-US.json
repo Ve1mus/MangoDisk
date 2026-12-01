@@ -119,7 +119,8 @@
     "settings": "Settings",
     "developer-environments": "Developer Environments",
     "open-file-holders": "Open Files",
-    "memory-analysis": "Memory"
+    "memory-analysis": "Memory",
+    "stale-agent-sessions": "Agent Sessions"
   },
   "fullDiskAccessGuidance": {
     "summary": "Check disk access",
@@ -4879,6 +4880,46 @@
     "processCount": "{count} processes",
     "moreFiles": "and {count} more",
     "helperBadge": "Helper"
+  },
+  "staleAgentSessions": {
+    "title": "Agent Sessions",
+    "subtitle": "Find forgotten AI agent sessions and their MCP servers that keep using memory in the background",
+    "scan": "Scan",
+    "rescan": "Scan again",
+    "scanning": "Scanning…",
+    "idleTitle": "Find forgotten agent sessions",
+    "idleDescription": "MangoDisk looks for Claude, Codex, Gemini, Aider, and similar sessions, and MCP servers, that have sat idle for days",
+    "emptyTitle": "No forgotten sessions",
+    "emptyDescription": "No agent session older than 3 days is sitting idle outside an app",
+    "unsupportedTitle": "Not available on this system",
+    "unsupportedDescription": "Agent session detection is only available on macOS",
+    "criteriaNotice": "Only sessions that are at least 3 days old, idle during the scan, and not running under any app, including terminal apps, are listed",
+    "summary": "{sessions} sessions · {processes} processes · {memory}",
+    "age": "{days} days old",
+    "children": "{count} child processes",
+    "pid": "PID {pid}",
+    "terminate": "Terminate session",
+    "confirmTitle": "Terminate this session?",
+    "confirmDescription": "MangoDisk asks {count} processes to stop, child processes first, and force-ends any that do not. Unsaved work in them is lost",
+    "resultCompleted": "The session has stopped",
+    "resultPartial": "Some processes are still running",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "MCP server"
+    },
+    "outcome": {
+      "terminated": "Stopped",
+      "killed": "Force-ended",
+      "alreadyExited": "Already gone",
+      "identityChanged": "Skipped: the process ID now belongs to another process",
+      "failed": "Could not be stopped",
+      "stillRunning": "Still running"
+    }
   },
   "memoryAnalysis": {
     "title": "Memory",

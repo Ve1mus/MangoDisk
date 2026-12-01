@@ -26,9 +26,44 @@ const CLOSE_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Kernel start time of a process. A reused PID always reports a different value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct ProcessStartTime {
+pub(super) struct ProcessStartTime {
     seconds: u64,
     microseconds: u64,
+}
+
+impl ProcessStartTime {
+    pub(super) const fn as_micros(self) -> u64 {
+        self.seconds
+            .saturating_mul(1_000_000)
+            .saturating_add(self.microseconds)
+    }
+
+    pub(super) const fn from_parts(seconds: u64, microseconds: u64) -> Self {
+        Self {
+            seconds,
+            microseconds,
+        }
+    }
+
+    pub(super) const fn from_micros(micros: u64) -> Self {
+        Self {
+            seconds: micros / 1_000_000,
+            microseconds: micros % 1_000_000,
+        }
+    }
+}
+
+/// Result of signalling one exact process instance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum VerifiedSignalOutcome {
+    Delivered,
+    /// The PID no longer exists.
+    NotRunning,
+    /// The PID now belongs to a different process; nothing was signalled.
+    IdentityChanged,
+    /// Ownership or self-protection rules forbid signalling this PID.
+    Refused,
+    Failed,
 }
 
 #[derive(Debug, Clone)]
@@ -243,14 +278,72 @@ fn request_close(process: &ProcessInstance, mode: ApplicationProcessCloseMode) -
 /// runs from a staged updater copy that was later removed, and a path check
 /// would then permanently refuse to close that process.
 fn can_signal_process(process: &ProcessInstance) -> bool {
-    process_owned_by_current_user(process.pid)
-        && process.pid > 0
-        && process.pid != std::process::id() as i32
-        && process.start_time.is_some()
-        && process_start_time(process.pid) == process.start_time
+    identity_allows_signal(process.pid, process.start_time)
 }
 
-fn process_start_time(pid: i32) -> Option<ProcessStartTime> {
+fn identity_allows_signal(pid: i32, expected: Option<ProcessStartTime>) -> bool {
+    process_owned_by_current_user(pid)
+        && pid > 0
+        && pid != std::process::id() as i32
+        && expected.is_some()
+        && process_start_time(pid) == expected
+}
+
+/// Signals `pid` only while it is still the exact instance that was inspected.
+///
+/// Callers pass the start time captured when the process was selected, so a PID
+/// reused after the selection is reported as `IdentityChanged` and never signalled.
+pub(super) fn signal_verified(
+    pid: i32,
+    expected: ProcessStartTime,
+    signal: libc::c_int,
+) -> VerifiedSignalOutcome {
+    match process_start_time(pid) {
+        None => return VerifiedSignalOutcome::NotRunning,
+        Some(live) if live != expected => return VerifiedSignalOutcome::IdentityChanged,
+        Some(_) => {}
+    }
+    if !identity_allows_signal(pid, Some(expected)) {
+        return VerifiedSignalOutcome::Refused;
+    }
+    let accepted = unsafe { libc::kill(pid, signal) == 0 };
+    log::info!(
+        "macos_process_signal pid={pid} signal={signal} accepted={accepted} error={}",
+        if accepted {
+            String::new()
+        } else {
+            crate::diagnostics::text(&format!("{:?}", std::io::Error::last_os_error()))
+        }
+    );
+    if accepted {
+        VerifiedSignalOutcome::Delivered
+    } else {
+        VerifiedSignalOutcome::Failed
+    }
+}
+
+/// True while the exact process instance exists and is not an unreaped zombie.
+pub(super) fn is_live_instance(pid: i32, expected: ProcessStartTime) -> bool {
+    // SAFETY: `proc_bsdinfo` is plain data and the kernel writes at most `size` bytes.
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
+    let written = unsafe {
+        libc::proc_pidinfo(
+            pid,
+            libc::PROC_PIDTBSDINFO,
+            0,
+            (&mut info as *mut libc::proc_bsdinfo).cast(),
+            size,
+        )
+    };
+    const ZOMBIE: u32 = 5;
+    written == size
+        && info.pbi_status != ZOMBIE
+        && info.pbi_start_tvsec == expected.seconds
+        && info.pbi_start_tvusec == expected.microseconds
+}
+
+pub(super) fn process_start_time(pid: i32) -> Option<ProcessStartTime> {
     // SAFETY: `proc_bsdinfo` is plain data, so the zeroed value is valid, and
     // the kernel writes at most `size` bytes into it.
     let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };

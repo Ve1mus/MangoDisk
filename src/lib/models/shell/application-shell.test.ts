@@ -76,6 +76,7 @@ describe('application shell layout', () => {
       PAGE_IDS.developerEnvironments,
       PAGE_IDS.openFileHolders,
       PAGE_IDS.memoryAnalysis,
+      PAGE_IDS.staleAgentSessions,
       PAGE_IDS.systemOptimization,
       PAGE_IDS.systemMaintenance,
     ]);
@@ -104,13 +105,15 @@ describe('application shell layout', () => {
     expect(primaryNavGroupsForPlatform('macos')).toEqual(PRIMARY_NAV_GROUPS);
   });
 
-  it('hides the macOS-only Open Files workspace elsewhere', () => {
+  it('hides the macOS-only Open Files and Agent Sessions workspaces elsewhere', () => {
     for (const platform of ['windows', 'linux']) {
       expect(isPageAvailableOnPlatform(PAGE_IDS.openFileHolders, platform)).toBe(false);
+      expect(isPageAvailableOnPlatform(PAGE_IDS.staleAgentSessions, platform)).toBe(false);
     }
     expect(primaryNavGroupsForPlatform('windows')[2]?.items.map(item => item.id)).not.toContain(
       PAGE_IDS.openFileHolders
     );
     expect(isPageAvailableOnPlatform(PAGE_IDS.openFileHolders, 'macos')).toBe(true);
+    expect(isPageAvailableOnPlatform(PAGE_IDS.staleAgentSessions, 'macos')).toBe(true);
   });
 });

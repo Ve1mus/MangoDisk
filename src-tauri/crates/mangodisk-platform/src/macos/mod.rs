@@ -11,6 +11,7 @@ mod inventory;
 mod privacy;
 mod privileged_uninstall;
 mod process_control;
+pub(crate) mod process_tree;
 mod project_markers;
 mod purgeable_space;
 mod startup;

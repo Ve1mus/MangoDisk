@@ -69,6 +69,7 @@ const dynamicKeyGroups = {
     'developer-environments',
     'open-file-holders',
     'memory-analysis',
+    'stale-agent-sessions',
     'privacy',
     'history',
     'settings',
