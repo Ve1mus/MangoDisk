@@ -3197,6 +3197,21 @@
         "description": "Google Updater tarafından indirilen uzantı güncellemeleri ve geçici yükleme dosyaları.",
         "impact": "Uygulamalar kaldırılmaz. Güncelleme içeriği yeniden indirilebilir."
       },
+      "system.old-installers": {
+        "name": "İndirilenler'deki eski yükleyiciler",
+        "description": "İndirilenler klasöründe doğrudan bulunan ve yedi günden uzun süredir değişmeyen yükleyici dosyaları (.dmg, .pkg, .exe, .apk ve benzerleri).",
+        "impact": "Dosyalar kalıcı olarak silinir. Önce listeyi inceleyin; yükleyiciler genellikle yeniden indirilebilir. Alt klasörler ve diğer dosyalar korunur."
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "Uygulama güncelleme önbelleği",
+        "description": "VS Code, Element, Figma ve Claude gibi Electron uygulamalarının önceden indirdiği güncelleme paketleri (Squirrel ShipIt klasörleri).",
+        "impact": "Uygulamalar çalışmaya devam eder ve gerektiğinde güncellemeyi yeniden indirir."
+      },
+      "app.termius-updater-cache": {
+        "name": "Termius güncelleme önbelleği",
+        "description": "Önceden indirilmiş Termius güncelleme yükleyicileri.",
+        "impact": "Ana bilgisayarlar, anahtarlar ve kasa verileri korunur. Güncelleme gerektiğinde yeniden indirilir."
+      },
       "app.electron-cache": {
         "name": "Masaüstü uygulaması önbelleği",
         "description": "Yaygın masaüstü uygulamalarına ait geçici görüntüleme verileri ve günlükler.",

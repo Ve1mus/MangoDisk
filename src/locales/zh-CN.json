@@ -3197,6 +3197,21 @@
         "description": "GoogleUpdater 下载的扩展更新与临时安装缓存",
         "impact": "不会卸载应用；需要更新时会重新下载对应内容。"
       },
+      "system.old-installers": {
+        "name": "下载文件夹中的旧安装包",
+        "description": "直接位于“下载”文件夹中、超过七天未更改的安装文件（.dmg、.pkg、.exe、.apk 等）。",
+        "impact": "文件将被永久删除。请先查看列表；安装包通常可以重新下载。子文件夹和其他文件会保留。"
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "应用更新暂存缓存",
+        "description": "VS Code、Element、Figma、Claude 等 Electron 应用已下载的更新包（Squirrel ShipIt 文件夹）。",
+        "impact": "应用仍可正常使用，需要时会重新下载更新。"
+      },
+      "app.termius-updater-cache": {
+        "name": "Termius 更新缓存",
+        "description": "已下载的 Termius 更新安装包。",
+        "impact": "主机、密钥和保管库数据会保留。需要时会重新下载更新。"
+      },
       "app.electron-cache": {
         "name": "桌面应用缓存",
         "description": "常用桌面应用产生的临时显示数据和日志",

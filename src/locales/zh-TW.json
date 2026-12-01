@@ -3197,6 +3197,21 @@
         "description": "Google Updater 下載的擴充功能更新與暫存安裝快取",
         "impact": "不會解除安裝應用程式；需要更新時會重新下載對應內容。"
       },
+      "system.old-installers": {
+        "name": "下載項目中的舊安裝檔",
+        "description": "直接位於「下載項目」資料夾中、超過七天未變更的安裝檔案（.dmg、.pkg、.exe、.apk 等）。",
+        "impact": "檔案將被永久刪除。請先檢視清單；安裝檔通常可以重新下載。子資料夾和其他檔案會保留。"
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "App 更新暫存快取",
+        "description": "VS Code、Element、Figma、Claude 等 Electron App 已下載的更新套件（Squirrel ShipIt 資料夾）。",
+        "impact": "App 仍可正常使用，需要時會重新下載更新。"
+      },
+      "app.termius-updater-cache": {
+        "name": "Termius 更新快取",
+        "description": "已下載的 Termius 更新安裝檔。",
+        "impact": "主機、金鑰和保險庫資料會保留。需要時會重新下載更新。"
+      },
       "app.electron-cache": {
         "name": "桌面應用程式快取",
         "description": "常用桌面應用程式產生的暫存顯示資料和記錄檔",

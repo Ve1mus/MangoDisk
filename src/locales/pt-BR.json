@@ -3197,6 +3197,21 @@
         "description": "Atualizações de extensões baixadas e arquivos de instalação temporários do Atualizador do Google.",
         "impact": "Os aplicativos não são desinstalados. O conteúdo da atualização pode ser baixado novamente."
       },
+      "system.old-installers": {
+        "name": "Instaladores antigos em Downloads",
+        "description": "Arquivos de instalação (.dmg, .pkg, .exe, .apk e similares) diretamente em Downloads que não mudam há mais de sete dias.",
+        "impact": "Os arquivos são excluídos permanentemente. Revise a lista antes; os instaladores geralmente podem ser baixados de novo. Subpastas e outros arquivos são mantidos."
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "Cache de atualizações de aplicativos",
+        "description": "Pacotes de atualização já baixados por aplicativos Electron como VS Code, Element, Figma e Claude (pastas Squirrel ShipIt).",
+        "impact": "Os aplicativos continuam funcionando e baixam a atualização novamente quando necessário."
+      },
+      "app.termius-updater-cache": {
+        "name": "Cache de atualização do Termius",
+        "description": "Instaladores de atualização do Termius já baixados.",
+        "impact": "Hosts, chaves e dados do cofre são mantidos. A atualização é baixada novamente quando necessário."
+      },
       "app.electron-cache": {
         "name": "Cache de aplicativos de desktop",
         "description": "Dados de exibição temporários e logs de aplicativos comuns de desktop.",

@@ -3197,6 +3197,21 @@
         "description": "Downloaded extension updates and temporary installation files from Google Updater.",
         "impact": "Applications are not uninstalled. Update content may be downloaded again."
       },
+      "system.old-installers": {
+        "name": "Old installers in Downloads",
+        "description": "Installer files (.dmg, .pkg, .exe, .apk and similar) directly in Downloads that have not changed for more than seven days.",
+        "impact": "Files are deleted permanently. Review the list first; installers can usually be downloaded again. Subfolders and other files are kept."
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "Application updater staging caches",
+        "description": "Update packages already downloaded by Electron-based apps such as VS Code, Element, Figma, and Claude (Squirrel ShipIt folders).",
+        "impact": "Apps keep working and download the update again when needed."
+      },
+      "app.termius-updater-cache": {
+        "name": "Termius updater cache",
+        "description": "Downloaded Termius update installers.",
+        "impact": "Hosts, keys, and vault data are kept. The update is downloaded again when needed."
+      },
       "app.electron-cache": {
         "name": "Desktop app cache",
         "description": "Temporary display data and logs from common desktop apps.",

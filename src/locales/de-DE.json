@@ -3197,6 +3197,21 @@
         "description": "Erweiterungsaktualisierungen und temporäre Installationsdateien von Google Updater heruntergeladen",
         "impact": "Anwendungen werden nicht deinstalliert. Aktualisierungsinhalte können erneut heruntergeladen werden"
       },
+      "system.old-installers": {
+        "name": "Alte Installer in Downloads",
+        "description": "Installationsdateien (.dmg, .pkg, .exe, .apk und ähnliche) direkt im Ordner Downloads, die seit mehr als sieben Tagen unverändert sind.",
+        "impact": "Dateien werden endgültig gelöscht. Prüfen Sie zuerst die Liste; Installer lassen sich meist erneut herunterladen. Unterordner und andere Dateien bleiben erhalten."
+      },
+      "app.squirrel-shipit-cache": {
+        "name": "Update-Zwischenspeicher von Apps",
+        "description": "Bereits heruntergeladene Update-Pakete von Electron-Apps wie VS Code, Element, Figma und Claude (Squirrel-ShipIt-Ordner).",
+        "impact": "Die Apps funktionieren weiter und laden das Update bei Bedarf erneut herunter."
+      },
+      "app.termius-updater-cache": {
+        "name": "Termius-Update-Cache",
+        "description": "Heruntergeladene Termius-Update-Installer.",
+        "impact": "Hosts, Schlüssel und Tresordaten bleiben erhalten. Das Update wird bei Bedarf erneut heruntergeladen."
+      },
       "app.electron-cache": {
         "name": "Desktop-App-Cache",
         "description": "Temporäre Anzeigedaten und Protokolle von gängigen Desktop-Apps",
