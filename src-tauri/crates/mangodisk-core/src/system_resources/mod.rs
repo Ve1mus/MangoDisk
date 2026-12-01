@@ -19,6 +19,8 @@ pub mod process_memory;
 pub mod readings;
 pub mod release;
 pub mod release_policy;
+pub mod stale_agent_sessions;
+pub mod stale_agent_termination;
 
 mod gpu_history;
 #[cfg(test)]

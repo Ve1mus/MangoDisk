@@ -119,7 +119,8 @@
     "settings": "设置",
     "developer-environments": "开发环境",
     "open-file-holders": "打开的文件",
-    "memory-analysis": "内存"
+    "memory-analysis": "内存",
+    "stale-agent-sessions": "智能体会话"
   },
   "fullDiskAccessGuidance": {
     "summary": "检查磁盘访问权限",
@@ -4894,6 +4895,46 @@
     "processCount": "{count} 个进程",
     "moreFiles": "另有 {count} 个",
     "helperBadge": "辅助进程"
+  },
+  "staleAgentSessions": {
+    "title": "智能体会话",
+    "subtitle": "找出被遗忘的 AI 智能体会话及其 MCP 服务器，它们仍在后台占用内存",
+    "scan": "扫描",
+    "rescan": "重新扫描",
+    "scanning": "正在扫描…",
+    "idleTitle": "查找被遗忘的智能体会话",
+    "idleDescription": "MangoDisk 会查找闲置数天的 Claude、Codex、Gemini、Aider 等会话以及 MCP 服务器",
+    "emptyTitle": "没有被遗忘的会话",
+    "emptyDescription": "没有在应用之外闲置超过 3 天的智能体会话",
+    "unsupportedTitle": "此系统不可用",
+    "unsupportedDescription": "智能体会话检测仅适用于 macOS",
+    "criteriaNotice": "仅列出已运行至少 3 天、扫描期间处于空闲且不在任何应用（包括终端应用）下运行的会话",
+    "summary": "{sessions} 个会话 · {processes} 个进程 · {memory}",
+    "age": "已运行 {days} 天",
+    "children": "{count} 个子进程",
+    "pid": "PID {pid}",
+    "terminate": "结束会话",
+    "confirmTitle": "结束此会话？",
+    "confirmDescription": "MangoDisk 会先请求子进程、再请求其余共 {count} 个进程停止，未停止的将被强制结束。其中未保存的工作会丢失",
+    "resultCompleted": "会话已停止",
+    "resultPartial": "部分进程仍在运行",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "MCP 服务器"
+    },
+    "outcome": {
+      "terminated": "已停止",
+      "killed": "已强制结束",
+      "alreadyExited": "已不存在",
+      "identityChanged": "已跳过：该进程 ID 现属于其他进程",
+      "failed": "无法停止",
+      "stillRunning": "仍在运行"
+    }
   },
   "memoryAnalysis": {
     "title": "内存",

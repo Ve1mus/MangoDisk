@@ -119,7 +119,8 @@
     "settings": "설정",
     "developer-environments": "개발 환경",
     "open-file-holders": "열려 있는 파일",
-    "memory-analysis": "메모리"
+    "memory-analysis": "메모리",
+    "stale-agent-sessions": "에이전트 세션"
   },
   "fullDiskAccessGuidance": {
     "summary": "디스크 접근 권한 확인",
@@ -4894,6 +4895,46 @@
     "processCount": "프로세스 {count}개",
     "moreFiles": "외 {count}개",
     "helperBadge": "도우미"
+  },
+  "staleAgentSessions": {
+    "title": "에이전트 세션",
+    "subtitle": "백그라운드에서 메모리를 계속 쓰는, 잊힌 AI 에이전트 세션과 MCP 서버를 찾습니다",
+    "scan": "스캔",
+    "rescan": "다시 스캔",
+    "scanning": "스캔 중…",
+    "idleTitle": "잊힌 에이전트 세션 찾기",
+    "idleDescription": "며칠째 유휴 상태인 Claude, Codex, Gemini, Aider 등의 세션과 MCP 서버를 찾습니다",
+    "emptyTitle": "잊힌 세션이 없습니다",
+    "emptyDescription": "앱 밖에서 3일 넘게 유휴 상태인 에이전트 세션이 없습니다",
+    "unsupportedTitle": "이 시스템에서는 사용할 수 없습니다",
+    "unsupportedDescription": "에이전트 세션 감지는 macOS에서만 사용할 수 있습니다",
+    "criteriaNotice": "3일 이상 지났고, 스캔 중 유휴 상태이며, 터미널 앱을 포함한 어떤 앱 아래에서도 실행되지 않는 세션만 표시합니다",
+    "summary": "세션 {sessions}개 · 프로세스 {processes}개 · {memory}",
+    "age": "{days}일 경과",
+    "children": "하위 프로세스 {count}개",
+    "pid": "PID {pid}",
+    "terminate": "세션 종료",
+    "confirmTitle": "이 세션을 종료할까요?",
+    "confirmDescription": "MangoDisk가 하위 프로세스부터 {count}개 프로세스에 중지를 요청하고, 멈추지 않는 프로세스는 강제 종료합니다. 저장되지 않은 작업은 사라집니다",
+    "resultCompleted": "세션이 중지되었습니다",
+    "resultPartial": "일부 프로세스가 아직 실행 중입니다",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "MCP 서버"
+    },
+    "outcome": {
+      "terminated": "중지됨",
+      "killed": "강제 종료됨",
+      "alreadyExited": "이미 종료됨",
+      "identityChanged": "건너뜀: 이 프로세스 ID는 이제 다른 프로세스의 것입니다",
+      "failed": "중지하지 못했습니다",
+      "stillRunning": "아직 실행 중"
+    }
   },
   "memoryAnalysis": {
     "title": "메모리",

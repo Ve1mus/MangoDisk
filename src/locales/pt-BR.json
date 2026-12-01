@@ -119,7 +119,8 @@
     "settings": "Configurações",
     "developer-environments": "Ambientes de desenvolvimento",
     "open-file-holders": "Arquivos abertos",
-    "memory-analysis": "Memória"
+    "memory-analysis": "Memória",
+    "stale-agent-sessions": "Sessões de agentes"
   },
   "fullDiskAccessGuidance": {
     "summary": "Verificar acesso ao disco",
@@ -4894,6 +4895,46 @@
     "processCount": "{count} processos",
     "moreFiles": "e mais {count}",
     "helperBadge": "Auxiliar"
+  },
+  "staleAgentSessions": {
+    "title": "Sessões de agentes",
+    "subtitle": "Encontre sessões de agentes de IA esquecidas e seus servidores MCP que continuam usando memória em segundo plano",
+    "scan": "Verificar",
+    "rescan": "Verificar novamente",
+    "scanning": "Verificando…",
+    "idleTitle": "Encontre sessões de agentes esquecidas",
+    "idleDescription": "O MangoDisk procura sessões do Claude, Codex, Gemini, Aider e semelhantes, além de servidores MCP, ociosos há dias",
+    "emptyTitle": "Nenhuma sessão esquecida",
+    "emptyDescription": "Nenhuma sessão de agente ociosa há mais de 3 dias está rodando fora de um app",
+    "unsupportedTitle": "Indisponível neste sistema",
+    "unsupportedDescription": "A detecção de sessões de agentes só está disponível no macOS",
+    "criteriaNotice": "Só aparecem sessões com mais de 3 dias, ociosas durante a verificação e que não rodam sob nenhum app, inclusive apps de terminal",
+    "summary": "{sessions} sessões · {processes} processos · {memory}",
+    "age": "{days} dias",
+    "children": "{count} processos filhos",
+    "pid": "PID {pid}",
+    "terminate": "Encerrar sessão",
+    "confirmTitle": "Encerrar esta sessão?",
+    "confirmDescription": "O MangoDisk pede que {count} processos parem, primeiro os filhos, e força o encerramento dos que não pararem. O trabalho não salvo neles será perdido",
+    "resultCompleted": "A sessão foi encerrada",
+    "resultPartial": "Alguns processos ainda estão em execução",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "Servidor MCP"
+    },
+    "outcome": {
+      "terminated": "Encerrado",
+      "killed": "Encerrado à força",
+      "alreadyExited": "Já encerrado",
+      "identityChanged": "Ignorado: esse ID de processo agora pertence a outro processo",
+      "failed": "Não foi possível encerrar",
+      "stillRunning": "Ainda em execução"
+    }
   },
   "memoryAnalysis": {
     "title": "Memória",

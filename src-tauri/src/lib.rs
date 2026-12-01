@@ -332,6 +332,8 @@ pub fn run() {
             commands::memory_analysis::analyze_memory,
             commands::open_file_holders::find_open_file_holders,
             commands::open_file_holders::close_open_file_holders,
+            commands::stale_agent_sessions::scan_stale_agent_sessions,
+            commands::stale_agent_sessions::terminate_stale_agent_session,
             commands::history::list_history,
             commands::history::clear_history,
             commands::system_settings::open_privacy_settings,

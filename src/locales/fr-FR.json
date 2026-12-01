@@ -119,7 +119,8 @@
     "settings": "Réglages",
     "developer-environments": "Environnements de développement",
     "open-file-holders": "Fichiers ouverts",
-    "memory-analysis": "Mémoire"
+    "memory-analysis": "Mémoire",
+    "stale-agent-sessions": "Sessions d'agents"
   },
   "fullDiskAccessGuidance": {
     "summary": "Vérifier l'accès au disque",
@@ -4894,6 +4895,46 @@
     "processCount": "{count} processus",
     "moreFiles": "et {count} de plus",
     "helperBadge": "Assistant"
+  },
+  "staleAgentSessions": {
+    "title": "Sessions d'agents",
+    "subtitle": "Trouvez les sessions d'agents IA oubliées et leurs serveurs MCP qui continuent d'occuper de la mémoire en arrière-plan",
+    "scan": "Analyser",
+    "rescan": "Analyser à nouveau",
+    "scanning": "Analyse en cours…",
+    "idleTitle": "Trouver les sessions d'agents oubliées",
+    "idleDescription": "MangoDisk recherche les sessions de Claude, Codex, Gemini, Aider et similaires, ainsi que les serveurs MCP, inactifs depuis plusieurs jours",
+    "emptyTitle": "Aucune session oubliée",
+    "emptyDescription": "Aucune session d'agent inactive depuis plus de 3 jours n'est lancée en dehors d'une app",
+    "unsupportedTitle": "Indisponible sur ce système",
+    "unsupportedDescription": "La détection des sessions d'agents n'est disponible que sur macOS",
+    "criteriaNotice": "Seules sont listées les sessions de plus de 3 jours, inactives pendant l'analyse et lancées hors de toute app, y compris les apps de terminal",
+    "summary": "{sessions} sessions · {processes} processus · {memory}",
+    "age": "{days} jours",
+    "children": "{count} processus enfants",
+    "pid": "PID {pid}",
+    "terminate": "Terminer la session",
+    "confirmTitle": "Terminer cette session ?",
+    "confirmDescription": "MangoDisk demande à {count} processus de s'arrêter, enfants d'abord, et force l'arrêt de ceux qui ne répondent pas. Le travail non enregistré qu'ils contiennent sera perdu",
+    "resultCompleted": "La session est arrêtée",
+    "resultPartial": "Certains processus sont encore en cours d'exécution",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "Serveur MCP"
+    },
+    "outcome": {
+      "terminated": "Arrêté",
+      "killed": "Arrêt forcé",
+      "alreadyExited": "Déjà terminé",
+      "identityChanged": "Ignoré : cet identifiant de processus appartient maintenant à un autre processus",
+      "failed": "Arrêt impossible",
+      "stillRunning": "Toujours en cours"
+    }
   },
   "memoryAnalysis": {
     "title": "Mémoire",

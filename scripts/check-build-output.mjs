@@ -155,17 +155,19 @@ const localeChunkLimitOverrides = new Map([
   // are rounded up to 32 raw / 16 gzip bytes; application chunk limits stay fixed.
   // Installer and updater-cache rules add three rule entries per locale. Round only exceeded
   // measured locale sizes to 32 raw / 16 gzip bytes.
-  ['fr-fr', { bytes: 360128, gzipBytes: 72896 }],
-  ['de-de', { bytes: 348640, gzipBytes: 73376 }],
-  ['es-es', { bytes: 350240, gzipBytes: 71040 }],
-  ['pt-br', { bytes: 343616, gzipBytes: 69968 }],
-  ['ko-kr', { bytes: 344000, gzipBytes: 69536 }],
-  ['ja-jp', { bytes: 376384, gzipBytes: 72432 }],
-  ['ru-ru', { bytes: 453888, gzipBytes: 81936 }],
-  ['zh-cn', { bytes: 296128, gzipBytes: 67216 }],
-  ['zh-tw', { bytes: 301344, gzipBytes: 67776 }],
-  ['tr-tr', { bytes: 337152, gzipBytes: 68688 }],
-  ['en-us', { bytes: 308544, gzipBytes: 62880 }],
+  // Stale agent sessions add about 60 localized strings per locale (measured on top of installers). Only exceeded locale limits
+  // are re-measured and rounded up to 32 raw / 16 gzip bytes; application limits stay fixed.
+  ['fr-fr', { bytes: 362976, gzipBytes: 73568 }],
+  ['de-de', { bytes: 351392, gzipBytes: 74016 }],
+  ['es-es', { bytes: 352992, gzipBytes: 71680 }],
+  ['pt-br', { bytes: 346368, gzipBytes: 70592 }],
+  ['ko-kr', { bytes: 346880, gzipBytes: 70176 }],
+  ['ja-jp', { bytes: 379520, gzipBytes: 73088 }],
+  ['ru-ru', { bytes: 457376, gzipBytes: 82640 }],
+  ['zh-cn', { bytes: 298688, gzipBytes: 67824 }],
+  ['zh-tw', { bytes: 304000, gzipBytes: 68384 }],
+  ['tr-tr', { bytes: 339904, gzipBytes: 69328 }],
+  ['en-us', { bytes: 311136, gzipBytes: 63456 }],
 ]);
 
 function fail(message) {

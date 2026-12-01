@@ -119,7 +119,8 @@
     "settings": "Параметры",
     "developer-environments": "Среды разработки",
     "open-file-holders": "Открытые файлы",
-    "memory-analysis": "Память"
+    "memory-analysis": "Память",
+    "stale-agent-sessions": "Сессии агентов"
   },
   "fullDiskAccessGuidance": {
     "summary": "Проверьте доступ к диску",
@@ -4894,6 +4895,46 @@
     "processCount": "Процессов: {count}",
     "moreFiles": "и ещё {count}",
     "helperBadge": "Вспомогательный"
+  },
+  "staleAgentSessions": {
+    "title": "Сессии агентов",
+    "subtitle": "Найдите забытые сессии ИИ-агентов и их MCP-серверы, которые продолжают занимать память в фоне",
+    "scan": "Сканировать",
+    "rescan": "Сканировать снова",
+    "scanning": "Сканирование…",
+    "idleTitle": "Найдите забытые сессии агентов",
+    "idleDescription": "MangoDisk ищет сессии Claude, Codex, Gemini, Aider и подобные, а также MCP-серверы, которые простаивают несколько дней",
+    "emptyTitle": "Забытых сессий нет",
+    "emptyDescription": "Нет простаивающих сессий агентов старше 3 дней вне приложений",
+    "unsupportedTitle": "Недоступно в этой системе",
+    "unsupportedDescription": "Поиск сессий агентов доступен только в macOS",
+    "criteriaNotice": "Показаны только сессии старше 3 дней, простаивавшие во время сканирования и запущенные не из приложения, включая терминалы",
+    "summary": "Сессий: {sessions} · процессов: {processes} · {memory}",
+    "age": "Возраст, дней: {days}",
+    "children": "Дочерних процессов: {count}",
+    "pid": "PID {pid}",
+    "terminate": "Завершить сессию",
+    "confirmTitle": "Завершить эту сессию?",
+    "confirmDescription": "MangoDisk попросит остановиться {count} процессов, сначала дочерние, и принудительно завершит те, что не остановятся. Несохранённая работа в них будет потеряна",
+    "resultCompleted": "Сессия остановлена",
+    "resultPartial": "Некоторые процессы всё ещё работают",
+    "kind": {
+      "claude": "Claude",
+      "codex": "Codex",
+      "gemini": "Gemini",
+      "aider": "Aider",
+      "opencode": "OpenCode",
+      "cursorAgent": "Cursor Agent",
+      "mcpServer": "MCP-сервер"
+    },
+    "outcome": {
+      "terminated": "Остановлен",
+      "killed": "Завершён принудительно",
+      "alreadyExited": "Уже завершён",
+      "identityChanged": "Пропущен: этот PID теперь принадлежит другому процессу",
+      "failed": "Не удалось остановить",
+      "stillRunning": "Всё ещё работает"
+    }
   },
   "memoryAnalysis": {
     "title": "Память",

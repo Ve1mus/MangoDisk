@@ -28,6 +28,7 @@ pub mod linux;
 mod macos;
 pub mod open_file_holders;
 pub mod path_mutation;
+pub mod process_tree;
 #[cfg(not(target_os = "linux"))]
 mod startup_helper;
 #[cfg(target_os = "linux")]
