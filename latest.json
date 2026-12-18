@@ -1,11 +1,11 @@
 {
-  "version": "3.1.0",
-  "notes": "Fork release: upstream 3.0.1 plus fork features.",
-  "pub_date": "2026-12-18T09:10:19Z",
+  "version": "3.2.0",
+  "notes": "Overview home page.",
+  "pub_date": "2026-12-18T15:34:47Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVHpUVzRIUEF1bUthYSs2NDZ3TkJ5d1hhK3lBZGZUYXdRdzFmenpGQjRXMzEybExkWTFOUDVZRE1lT3hQMnVGbndsbWh1bFNrMDZZVFhUMzBpQnZVY1RuaGMyTGVVWXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTg0OTkwCWZpbGU6TWFuZ29EaXNrLmFwcC50YXIuZ3oJdmVyc2lvbjozLjEuMApaZ0k4R0ZTZVJuWFc5aURUUmFmNEN3Um9ROWVXSjlHOTljNTUxK0hQb09LbTB5bXhEdTNhTHpxRDVEbkE3cjU5ZHRieXdLaW5hYm9TTjNPeVNQUStDZz09Cg==",
-      "url": "https://github.com/Ve1mus/MangoDisk/releases/download/v3.1.0/MangoDisk_3.1.0_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVHpUVzRIUEF1bUxkeFZMNVJEMC95MlBuOUNLc2JFUi9kWW11ZUgzbXNLckNlL0NSdzZ0YzgzRktaQVV4NVB1SEg1dG1JNlZjMyt0SGxWUmlPZGtaRlBEcjU4cU1nbWdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjA4MDI4CWZpbGU6TWFuZ29EaXNrLmFwcC50YXIuZ3oJdmVyc2lvbjozLjIuMApmSFpJWFNpcTNBNnY2R0ZqU1Bmc0I0akpXbXdKaURLdnpiYU95OWNWVXRwc0srK3pKQnQvL3d1Z2FqQ0pvc3hYWnY4ZFV2Wk5Zalp0b1lTQlYxQ3JEQT09Cg==",
+      "url": "https://github.com/Ve1mus/MangoDisk/releases/download/v3.2.0/MangoDisk_3.2.0_aarch64.app.tar.gz"
     }
   }
 }
