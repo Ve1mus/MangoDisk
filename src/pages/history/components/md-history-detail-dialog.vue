@@ -210,9 +210,13 @@ function displayedUninstallApplicationBytes(application: ApplicationUninstallApp
                     ? 'history.systemSettings'
                     : selectedRecord.details.type === 'privacyCleanup'
                       ? 'history.privacyItems'
-                      : selectedRecord.details.type === 'startupManagement'
-                        ? 'history.startupItems'
-                        : 'history.cleanupItems'
+                      : selectedRecord.details.type === 'homebrewUninstall'
+                        ? 'history.homebrewPackage'
+                        : selectedRecord.details.type === 'pythonEnvironmentDelete'
+                          ? 'history.pythonEnvironment'
+                          : selectedRecord.details.type === 'startupManagement'
+                            ? 'history.startupItems'
+                            : 'history.cleanupItems'
               )
             }}
           </h3>
@@ -286,6 +290,50 @@ function displayedUninstallApplicationBytes(application: ApplicationUninstallApp
             <span
               ><strong>{{ FormatService.integer(item.affectedItemCount) }}</strong></span
             >
+          </div>
+        </template>
+        <template v-else-if="selectedRecord.details.type === 'homebrewUninstall'">
+          <div class="detail-action">
+            <span class="action-status" :class="{ warning: selectedRecord.details.payload.outcome !== 'removed' }">
+              <MdIcon
+                :name="selectedRecord.details.payload.outcome === 'removed' ? ICON_NAMES.check : ICON_NAMES.info"
+                :size="13"
+              />
+            </span>
+            <span>
+              <strong>{{ selectedRecord.details.payload.name }}</strong>
+              <small>{{ t(`developerEnvironments.homebrew.kinds.${selectedRecord.details.payload.kind}`) }}</small>
+            </span>
+            <span>
+              <small>{{ t(`history.homebrewStatuses.${selectedRecord.details.payload.outcome}`) }}</small>
+              <strong
+                >{{ releasedBytesLabel(selectedRecord) }}
+                {{ ByteSizeService.bytes(displayedReleasedBytes(selectedRecord)) }}</strong
+              >
+            </span>
+          </div>
+        </template>
+        <template v-else-if="selectedRecord.details.type === 'pythonEnvironmentDelete'">
+          <div class="detail-action">
+            <span class="action-status" :class="{ warning: selectedRecord.details.payload.outcome !== 'removed' }">
+              <MdIcon
+                :name="selectedRecord.details.payload.outcome === 'removed' ? ICON_NAMES.check : ICON_NAMES.info"
+                :size="13"
+              />
+            </span>
+            <span class="detail-action-content">
+              <strong><MdMiddleEllipsis :text="PathUtils.fileName(selectedRecord.details.payload.path)" /></strong>
+              <small
+                ><MdMiddleEllipsis :text="PathUtils.display(selectedRecord.details.payload.path)" :tail-length="32"
+              /></small>
+            </span>
+            <span class="detail-action-result">
+              <small>{{ t(`history.pythonEnvironmentStatuses.${selectedRecord.details.payload.outcome}`) }}</small>
+              <strong
+                >{{ releasedBytesLabel(selectedRecord) }}
+                {{ ByteSizeService.bytes(displayedReleasedBytes(selectedRecord)) }}</strong
+              >
+            </span>
           </div>
         </template>
         <template

@@ -127,7 +127,7 @@ function componentDescription(component: ApplicationUninstallComponentSummary): 
 }
 
 function displayedApplicationSize(): string {
-  if (!props.candidate.totalBytes) return t('applicationUninstall.applicationSizeUnavailable');
+  if (!props.candidate.totalBytes) return t('common.notAvailable');
   return ByteSizeService.bytes(props.candidate.totalBytes);
 }
 

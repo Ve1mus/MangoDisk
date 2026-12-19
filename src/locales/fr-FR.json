@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "N/D",
     "retry": "Réessayer",
     "scrollbar": "Barre de défilement verticale",
     "decreaseValue": "Diminuer : {label}",
@@ -2184,8 +2185,7 @@
       "administratorHint": "Les droits système ou des fichiers peuvent bloquer l’accès, même aux administrateurs",
       "standardUser": "Droits : utilisateur standard",
       "restart": "Redémarrer en tant qu’administrateur et relancer l’analyse",
-      "restarting": "Redémarrage…",
-      "unavailable": "Non mesuré"
+      "restarting": "Redémarrage…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "Nom de l'application",
     "status": "Statut",
     "applicationSize": "Taille estimée",
-    "applicationSizeUnavailable": "Inconnu",
     "applicationSizeEstimateHint": "Estimé à partir des catalogues système et de la taille des fichiers logiques ; la compression, les clones et les fichiers partagés peuvent modifier la différence d'espace réelle",
     "windowsAppPackageSizeHint": "Les fichiers partagés ne sont pas inclus dans cette estimation",
     "lastUsed": "Dernière utilisation",
@@ -2560,7 +2559,20 @@
       "applicationUninstall": "Désinstallation",
       "startupManagement": "Gestion du démarrage",
       "systemOptimization": "Optimisation du système",
-      "privacyCleanup": "Traces d’activité"
+      "privacyCleanup": "Traces d’activité",
+      "homebrewUninstall": "Désinstallation Homebrew",
+      "pythonEnvironmentDelete": "Suppression d’environnement Python"
+    },
+    "homebrewPackage": "Paquet Homebrew",
+    "pythonEnvironment": "Environnement Python",
+    "homebrewStatuses": {
+      "removed": "Désinstallé",
+      "stillInstalled": "Toujours installé après la fin de Homebrew",
+      "failed": "Homebrew n’a pas pu le désinstaller"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "Supprimé définitivement",
+      "failed": "La suppression n’a pas abouti"
     },
     "operation": "Fonctionnement",
     "planned": "Prévu",
@@ -4741,7 +4753,6 @@
     "publicHint": "Un VPN ou un proxy peut modifier la localisation de l’IP",
     "publicRefresh": "Actualiser",
     "publicLoading": "Récupération…",
-    "publicUnavailable": "Temporairement indisponible",
     "publicDisabled": "Non activé",
     "publicStale": "Non actualisée",
     "publicLastKnown": "Dernier résultat",

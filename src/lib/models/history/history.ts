@@ -15,7 +15,9 @@ export type OperationCategory =
   | 'applicationUninstall'
   | 'startupManagement'
   | 'systemOptimization'
-  | 'privacyCleanup';
+  | 'privacyCleanup'
+  | 'homebrewUninstall'
+  | 'pythonEnvironmentDelete';
 export type OperationOutcome = 'completed' | 'completedWithWarnings' | 'cancelled';
 
 interface OperationRecordBase {
@@ -162,6 +164,31 @@ export interface PrivacyCleanupOperationRecord extends OperationRecordBase {
   };
 }
 
+export interface HomebrewUninstallOperationRecord extends OperationRecordBase {
+  category: 'homebrewUninstall';
+  details: {
+    type: 'homebrewUninstall';
+    payload: {
+      name: string;
+      kind: 'formula' | 'cask';
+      outcome: 'removed' | 'stillInstalled' | 'failed';
+      exitCode: number | null;
+    };
+  };
+}
+
+export interface PythonEnvironmentDeleteOperationRecord extends OperationRecordBase {
+  category: 'pythonEnvironmentDelete';
+  details: {
+    type: 'pythonEnvironmentDelete';
+    payload: {
+      path: string;
+      outcome: 'removed' | 'failed';
+      removedFileCount: number;
+    };
+  };
+}
+
 export type OperationRecord =
   | DeepCleanupOperationRecord
   | LargeFileCleanupOperationRecord
@@ -169,7 +196,9 @@ export type OperationRecord =
   | ApplicationUninstallOperationRecord
   | StartupManagementOperationRecord
   | SystemOptimizationOperationRecord
-  | PrivacyCleanupOperationRecord;
+  | PrivacyCleanupOperationRecord
+  | HomebrewUninstallOperationRecord
+  | PythonEnvironmentDeleteOperationRecord;
 
 export type PresentedDeepCleanupOperationRecord = Omit<DeepCleanupOperationRecord, 'details'> & {
   details: {
@@ -192,4 +221,6 @@ export type PresentedOperationRecord =
   | ApplicationUninstallOperationRecord
   | StartupManagementOperationRecord
   | SystemOptimizationOperationRecord
-  | PrivacyCleanupOperationRecord;
+  | PrivacyCleanupOperationRecord
+  | HomebrewUninstallOperationRecord
+  | PythonEnvironmentDeleteOperationRecord;

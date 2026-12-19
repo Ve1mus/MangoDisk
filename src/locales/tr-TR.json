@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "Yok",
     "retry": "Yeniden dene",
     "scrollbar": "Dikey kaydırma çubuğu",
     "decreaseValue": "{label} değerini azalt",
@@ -2184,8 +2185,7 @@
       "administratorHint": "Sistem veya dosya izinleri, yöneticilerin bile erişimini engelleyebilir",
       "standardUser": "Yetkiler: standart kullanıcı",
       "restart": "Yönetici olarak yeniden başlat ve tekrar tara",
-      "restarting": "Yeniden başlatılıyor…",
-      "unavailable": "Ölçülemedi"
+      "restarting": "Yeniden başlatılıyor…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "Uygulama adı",
     "status": "Durum",
     "applicationSize": "Tahmini boyut",
-    "applicationSizeUnavailable": "Bilinmiyor",
     "applicationSizeEstimateHint": "Sistem katalogları ve mantıksal dosya boyutlarından tahmin edilir; sıkıştırma, klonlar ve paylaşılan dosyalar gerçek alan farkını değiştirebilir",
     "windowsAppPackageSizeHint": "Paylaşılan dosyalar bu tahmine dahil değildir",
     "lastUsed": "Son kullanım",
@@ -2560,7 +2559,20 @@
       "applicationUninstall": "Uygulama kaldırma",
       "startupManagement": "Başlangıç yönetimi",
       "systemOptimization": "Sistem iyileştirme",
-      "privacyCleanup": "Gizlilik temizliği"
+      "privacyCleanup": "Gizlilik temizliği",
+      "homebrewUninstall": "Homebrew kaldırma",
+      "pythonEnvironmentDelete": "Python ortamı silme"
+    },
+    "homebrewPackage": "Homebrew paketi",
+    "pythonEnvironment": "Python ortamı",
+    "homebrewStatuses": {
+      "removed": "Kaldırıldı",
+      "stillInstalled": "Homebrew işlemi bitti ama hâlâ yüklü",
+      "failed": "Homebrew kaldıramadı"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "Kalıcı olarak silindi",
+      "failed": "Silme tamamlanamadı"
     },
     "operation": "İşlem",
     "planned": "Planlanan",
@@ -4741,7 +4753,6 @@
     "publicHint": "VPN veya proxy, IP konumunu değiştirebilir",
     "publicRefresh": "Yenile",
     "publicLoading": "Alınıyor…",
-    "publicUnavailable": "Geçici olarak kullanılamıyor",
     "publicDisabled": "Etkin değil",
     "publicStale": "Güncellenmedi",
     "publicLastKnown": "Son sonuç",

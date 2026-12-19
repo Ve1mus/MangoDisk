@@ -44,6 +44,8 @@ function operationIcon(record: PresentedOperationRecord): IconName {
   if (record.category === 'startupManagement') return ICON_NAMES.startup;
   if (record.category === 'systemOptimization') return ICON_NAMES.systemOptimization;
   if (record.category === 'privacyCleanup') return ICON_NAMES.shield;
+  if (record.category === 'homebrewUninstall') return ICON_NAMES.brandHomebrew;
+  if (record.category === 'pythonEnvironmentDelete') return ICON_NAMES.brandPython;
   return ICON_NAMES.uninstall;
 }
 

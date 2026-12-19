@@ -114,7 +114,7 @@ onBeforeUnmount(() => void store.setActive(false));
             />
           </template>
           <span v-else class="address-state" role="status">{{
-            t(row.loading ? 'networkDetails.publicLoading' : 'networkDetails.publicUnavailable')
+            t(row.loading ? 'networkDetails.publicLoading' : 'common.notAvailable')
           }}</span>
         </dd>
       </div>

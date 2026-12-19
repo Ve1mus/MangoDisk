@@ -2,6 +2,7 @@
 //! environments) and the removal of items the user picks from it. Scans only read.
 //! A Homebrew package is removed by `brew` itself, which owns its links and
 //! metadata; a Python environment is deleted after strict re-validation.
+mod execution_history;
 mod homebrew;
 mod python_environments;
 mod tree_size;
@@ -34,11 +35,25 @@ impl DeveloperEnvironmentService {
         name: String,
         kind: HomebrewPackageKind,
     ) -> CoreResult<HomebrewUninstallResult> {
-        homebrew::uninstall(name, kind)
+        let started_at_ms = crate::shared::clock::unix_time_ms();
+        let result = homebrew::uninstall(name, kind)?;
+        execution_history::append(execution_history::homebrew_record(
+            &result,
+            started_at_ms,
+            crate::shared::clock::unix_time_ms(),
+        ));
+        Ok(result)
     }
 
     pub fn delete_python_environment(path: String) -> CoreResult<PythonEnvironmentDeleteResult> {
-        python_environments::delete(path)
+        let started_at_ms = crate::shared::clock::unix_time_ms();
+        let result = python_environments::delete(path)?;
+        execution_history::append(execution_history::python_record(
+            &result,
+            started_at_ms,
+            crate::shared::clock::unix_time_ms(),
+        ));
+        Ok(result)
     }
 }
 

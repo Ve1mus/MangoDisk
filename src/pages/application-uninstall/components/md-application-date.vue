@@ -14,14 +14,20 @@ const { t, locale } = useI18n({ useScope: 'global' });
 const text = computed(() =>
   props.value
     ? FormatService.date(props.value.timestampMs, locale.value, props.value.precision)
-    : t(
+    : t('common.notAvailable')
+);
+const hint = computed(() => {
+  if (!props.value)
+    return [
+      t(
         props.kind === 'lastUsed'
           ? 'applicationUninstall.lastUsedUnavailable'
           : 'applicationUninstall.installDateUnavailable'
-      )
-);
-const hint = computed(() => {
-  if (!props.value) return props.readStatus === 'partial' ? t('applicationUninstall.dateReadIncomplete') : '';
+      ),
+      props.readStatus === 'partial' ? t('applicationUninstall.dateReadIncomplete') : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
   return [
     t(`applicationUninstall.dateSources.${props.value.source}`),
     props.value.estimated

@@ -193,7 +193,7 @@ function detailDiagnostics(artifact: StartupArtifact): string {
           @update:model-value="emit('toggleGroup')"
         />
         <span v-else class="startup-state" :data-state="state">
-          {{ t(`startup.configuredStates.${state}`) }}
+          {{ state === 'unknown' ? t('common.notAvailable') : t(`startup.configuredStates.${state}`) }}
         </span>
 
         <MdIconAction

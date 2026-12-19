@@ -190,7 +190,7 @@ describe('public egress presentation', () => {
     await flushPromises();
     const ip = wrapper.get('button[aria-label="Copy: Public IP IPv6"]');
     expect(ip.text()).toContain('2001:db8:1234:5678:abcd:abcd:abcd:abcd');
-    expect(wrapper.get('[data-family=ipv4]').text()).toContain('Temporarily unavailable');
+    expect(wrapper.get('[data-family=ipv4]').text()).toContain('N/A');
     await ip.trigger('click');
     await flushPromises();
     expect(ClipboardService.writeText).toHaveBeenCalledWith('2001:db8:1234:5678:abcd:abcd:abcd:abcd');

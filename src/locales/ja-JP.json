@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "N/A",
     "retry": "再試行",
     "scrollbar": "縦スクロールバー",
     "decreaseValue": "{label}を減らす",
@@ -2184,8 +2185,7 @@
       "administratorHint": "システムやファイルの権限により、管理者でも読み取れない項目があります",
       "standardUser": "現在の権限：標準ユーザー",
       "restart": "管理者として再起動して再スキャン",
-      "restarting": "再起動中…",
-      "unavailable": "集計不可"
+      "restarting": "再起動中…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "アプリ名",
     "status": "ステータス",
     "applicationSize": "推定サイズ",
-    "applicationSizeUnavailable": "不明",
     "applicationSizeEstimateHint": "システムカタログとファイルの論理サイズからの推定値です。圧縮、クローン、共有ファイルにより実際の空き容量の変化は異なります",
     "windowsAppPackageSizeHint": "共有ファイルはこの推定値に含まれません",
     "lastUsed": "最終使用",
@@ -2560,7 +2559,20 @@
       "applicationUninstall": "アプリアンインストーラー",
       "startupManagement": "スタートアップ管理",
       "systemOptimization": "システム最適化",
-      "privacyCleanup": "プライバシークリーンアップ"
+      "privacyCleanup": "プライバシークリーンアップ",
+      "homebrewUninstall": "Homebrew のアンインストール",
+      "pythonEnvironmentDelete": "Python 環境の削除"
+    },
+    "homebrewPackage": "Homebrew パッケージ",
+    "pythonEnvironment": "Python 環境",
+    "homebrewStatuses": {
+      "removed": "アンインストールしました",
+      "stillInstalled": "Homebrew の完了後も残っています",
+      "failed": "Homebrew でアンインストールできませんでした"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "完全に削除しました",
+      "failed": "削除を完了できませんでした"
     },
     "operation": "操作",
     "planned": "予定",
@@ -4741,7 +4753,6 @@
     "publicHint": "VPN やプロキシにより IP の所在地が変わる場合があります",
     "publicRefresh": "更新",
     "publicLoading": "取得中…",
-    "publicUnavailable": "一時的に利用不可",
     "publicDisabled": "無効",
     "publicStale": "未更新",
     "publicLastKnown": "前回の結果",

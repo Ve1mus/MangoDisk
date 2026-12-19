@@ -161,17 +161,19 @@ const localeChunkLimitOverrides = new Map([
   // locale. Only exceeded locale sizes are re-measured and rounded up to 32 raw / 16 gzip bytes.
   // The Overview page adds about 65 localized strings per locale. Measured sizes are rounded up
   // to 32 raw / 16 gzip bytes; application chunk limits stay fixed.
-  ['fr-fr', { bytes: 369088, gzipBytes: 74976 }],
-  ['de-de', { bytes: 357248, gzipBytes: 75440 }],
-  ['es-es', { bytes: 358976, gzipBytes: 73088 }],
-  ['pt-br', { bytes: 352288, gzipBytes: 72000 }],
-  ['ko-kr', { bytes: 352832, gzipBytes: 71568 }],
-  ['ja-jp', { bytes: 386080, gzipBytes: 74512 }],
-  ['ru-ru', { bytes: 465184, gzipBytes: 84304 }],
-  ['zh-cn', { bytes: 303904, gzipBytes: 69152 }],
-  ['zh-tw', { bytes: 309248, gzipBytes: 69712 }],
-  ['tr-tr', { bytes: 345568, gzipBytes: 70688 }],
-  ['en-us', { bytes: 316672, gzipBytes: 64736 }],
+  // Homebrew and Python environment history labels add nine strings per locale. Only exceeded
+  // locale sizes are re-measured and rounded up to 32 raw / 16 gzip bytes; application limits stay fixed.
+  ['fr-fr', { bytes: 369760, gzipBytes: 75120 }],
+  ['de-de', { bytes: 357920, gzipBytes: 75568 }],
+  ['es-es', { bytes: 359648, gzipBytes: 73216 }],
+  ['pt-br', { bytes: 352960, gzipBytes: 72112 }],
+  ['ko-kr', { bytes: 353440, gzipBytes: 71696 }],
+  ['ja-jp', { bytes: 386816, gzipBytes: 74672 }],
+  ['ru-ru', { bytes: 465952, gzipBytes: 84480 }],
+  ['zh-cn', { bytes: 304512, gzipBytes: 69296 }],
+  ['zh-tw', { bytes: 309856, gzipBytes: 69824 }],
+  ['tr-tr', { bytes: 346176, gzipBytes: 70800 }],
+  ['en-us', { bytes: 317312, gzipBytes: 64848 }],
 ]);
 
 function fail(message) {

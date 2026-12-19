@@ -891,7 +891,9 @@ describe('memory presentation', () => {
         false,
         messages
       );
-      expect(wrapper.get('.memory-pressure').text()).toContain(messages.monitoring.pressure[pressure]);
+      expect(wrapper.get('.memory-pressure').text()).toContain(
+        pressure === 'unavailable' ? messages.common.notAvailable : messages.monitoring.pressure[pressure]
+      );
       const lines = messages.monitoring.pressure[`${pressure}Hint`].split('\n');
       expect(lines).toHaveLength(2);
       for (const line of lines) {

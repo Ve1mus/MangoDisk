@@ -29,7 +29,37 @@ const FILE_CLEANUP_HISTORY_ITEM_LIMIT: usize = 200;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct HistoryDocument {
     schema_version: u32,
+    #[serde(deserialize_with = "deserialize_known_records")]
     records: Vec<OperationRecord>,
+}
+
+/// Skips records whose category this build does not know, for example records written by a
+/// newer version, so one unfamiliar entry does not quarantine the whole history. Records of a
+/// known category that fail to parse are still an error. Skipped records are dropped the next
+/// time the history is saved.
+fn deserialize_known_records<'de, D>(deserializer: D) -> Result<Vec<OperationRecord>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let values = Vec::<serde_json::Value>::deserialize(deserializer)?;
+    let mut records = Vec::with_capacity(values.len());
+    for value in values {
+        let unknown_category = value
+            .get("category")
+            .and_then(serde_json::Value::as_str)
+            .filter(|_| {
+                serde_json::from_value::<OperationCategory>(value["category"].clone()).is_err()
+            });
+        if let Some(category) = unknown_category {
+            log::warn!(
+                "history_record_skipped reason=unknown_category category={}",
+                mangodisk_platform::diagnostics::text(category)
+            );
+            continue;
+        }
+        records.push(serde_json::from_value(value).map_err(serde::de::Error::custom)?);
+    }
+    Ok(records)
 }
 
 pub struct HistoryService;
@@ -229,6 +259,12 @@ fn validate_operation_record(record: &OperationRecord) -> CoreResult<()> {
         ) | (
             OperationCategory::PrivacyCleanup,
             OperationDetails::PrivacyCleanup(_),
+        ) | (
+            OperationCategory::HomebrewUninstall,
+            OperationDetails::HomebrewUninstall(_),
+        ) | (
+            OperationCategory::PythonEnvironmentDelete,
+            OperationDetails::PythonEnvironmentDelete(_),
         )
     );
     if !consistent {
@@ -317,6 +353,16 @@ fn validate_operation_record(record: &OperationRecord) -> CoreResult<()> {
                 "privacy cleanup history is inconsistent",
             ));
         }
+    }
+    if matches!(
+        record.details,
+        OperationDetails::HomebrewUninstall(_) | OperationDetails::PythonEnvironmentDelete(_)
+    ) && (record.selected_item_count != 1
+        || record.affected_item_count + record.failed_item_count != 1)
+    {
+        return Err(CoreError::persistence(
+            "developer environment history is inconsistent",
+        ));
     }
     Ok(())
 }
@@ -646,6 +692,114 @@ mod tests {
 
         assert_eq!(document.records[0].category, OperationCategory::DeepCleanup);
         assert!(validate_history_document(document).is_ok());
+    }
+
+    const LEGACY_FILE_CLEANUP_RECORD: &str = r#"{
+        "schemaVersion": 2, "operationId": "legacy-large", "category": "largeFileCleanup",
+        "startedAtMs": 1, "finishedAtMs": 2, "outcome": "completed", "dryRun": false,
+        "selectedItemCount": 1, "affectedItemCount": 1, "expectedBytes": 10,
+        "releasedBytes": 10, "releasedBytesIsEstimate": false, "failedItemCount": 0,
+        "details": {"type": "largeFileCleanup", "payload": {
+            "items": [{"path": "/tmp/a", "status": "deleted"}], "omittedItemCount": 0}}
+    }"#;
+
+    fn document_json(records: &[&str]) -> String {
+        format!(
+            r#"{{"schemaVersion": {HISTORY_DOCUMENT_SCHEMA_VERSION}, "records": [{}]}}"#,
+            records.join(",")
+        )
+    }
+
+    #[test]
+    fn existing_records_load_unchanged_after_new_categories() {
+        let document =
+            serde_json::from_str::<HistoryDocument>(&document_json(&[LEGACY_FILE_CLEANUP_RECORD]))
+                .expect("records written before the developer categories must load");
+        assert_eq!(document.records.len(), 1);
+        assert_eq!(
+            document.records[0].category,
+            OperationCategory::LargeFileCleanup
+        );
+        assert!(validate_history_document(document).is_ok());
+    }
+
+    #[test]
+    fn unknown_future_category_is_skipped_without_losing_known_records() {
+        let future = r#"{"schemaVersion": 2, "operationId": "x", "category": "futureThing",
+            "details": {"type": "futureThing", "payload": {}}}"#;
+        let document = serde_json::from_str::<HistoryDocument>(&document_json(&[
+            future,
+            LEGACY_FILE_CLEANUP_RECORD,
+        ]))
+        .expect("an unknown category must not reject the history");
+        assert_eq!(document.records.len(), 1);
+        assert_eq!(document.records[0].operation_id, "legacy-large");
+    }
+
+    #[test]
+    fn malformed_record_of_known_category_still_rejects_the_document() {
+        let broken = r#"{"schemaVersion": 2, "operationId": "x", "category": "largeFileCleanup"}"#;
+        assert!(serde_json::from_str::<HistoryDocument>(&document_json(&[broken])).is_err());
+    }
+
+    #[test]
+    fn developer_environment_categories_round_trip() {
+        use crate::developer_environments::{
+            HomebrewPackageKind, HomebrewUninstallOutcome, PythonEnvironmentDeleteOutcome,
+        };
+        use crate::history::{
+            HomebrewUninstallOperationDetails, PythonEnvironmentDeleteOperationDetails,
+        };
+        let base = |category, details| OperationRecord {
+            schema_version: OPERATION_RECORD_SCHEMA_VERSION,
+            operation_id: format!("{category:?}"),
+            category,
+            started_at_ms: 1,
+            finished_at_ms: 2,
+            outcome: OperationOutcome::Completed,
+            dry_run: false,
+            selected_item_count: 1,
+            affected_item_count: 1,
+            expected_bytes: 5,
+            released_bytes: Some(5),
+            released_bytes_is_estimate: false,
+            failed_item_count: 0,
+            details,
+        };
+        let records = vec![
+            base(
+                OperationCategory::HomebrewUninstall,
+                OperationDetails::HomebrewUninstall(HomebrewUninstallOperationDetails {
+                    name: "wget".to_string(),
+                    kind: HomebrewPackageKind::Cask,
+                    outcome: HomebrewUninstallOutcome::Removed,
+                    exit_code: None,
+                }),
+            ),
+            base(
+                OperationCategory::PythonEnvironmentDelete,
+                OperationDetails::PythonEnvironmentDelete(
+                    PythonEnvironmentDeleteOperationDetails {
+                        path: "/Users/test/.venv".to_string(),
+                        outcome: PythonEnvironmentDeleteOutcome::Removed,
+                        removed_file_count: 3,
+                    },
+                ),
+            ),
+        ];
+        let json = serde_json::to_string(&HistoryDocument {
+            schema_version: HISTORY_DOCUMENT_SCHEMA_VERSION,
+            records,
+        })
+        .unwrap();
+        assert!(json.contains(r#""category":"homebrewUninstall""#));
+        assert!(json.contains(r#""category":"pythonEnvironmentDelete""#));
+        let loaded = validate_history_document(serde_json::from_str(&json).unwrap()).unwrap();
+        assert_eq!(loaded.len(), 2);
+        assert_eq!(
+            loaded[1].category,
+            OperationCategory::PythonEnvironmentDelete
+        );
     }
 
     #[test]

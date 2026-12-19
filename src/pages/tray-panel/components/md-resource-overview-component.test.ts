@@ -235,7 +235,9 @@ describe('resource details', () => {
         expect(wrapper.get('.resource-meta').text()).toContain('88 B / 100 B');
         expect(wrapper.get('[role="meter"]').attributes('aria-valuenow')).toBe('88');
         expect(wrapper.get('.overview-pressure .memory-pressure').attributes('data-pressure')).toBe(pressure);
-        expect(wrapper.get('.memory-pressure').text()).toBe(messages.monitoring.pressure[pressure]);
+        expect(wrapper.get('.memory-pressure').text()).toBe(
+          pressure === 'unavailable' ? messages.common.notAvailable : messages.monitoring.pressure[pressure]
+        );
         expect(wrapper.getComponent(MdTooltip).props('text')).toBe(messages.monitoring.pressure[`${pressure}Hint`]);
         wrapper.unmount();
       }

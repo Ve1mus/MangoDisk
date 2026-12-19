@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "無",
     "retry": "重試",
     "scrollbar": "垂直捲動軸",
     "decreaseValue": "減少{label}",
@@ -2184,8 +2185,7 @@
       "administratorHint": "部分項目受系統或檔案權限限制，管理員也可能無法讀取",
       "standardUser": "目前權限：一般使用者",
       "restart": "以系統管理員身分重新啟動並掃描",
-      "restarting": "正在重新啟動…",
-      "unavailable": "無法統計"
+      "restarting": "正在重新啟動…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "應用程式名稱",
     "status": "狀態",
     "applicationSize": "估算大小",
-    "applicationSizeUnavailable": "未知",
     "applicationSizeEstimateHint": "依系統目錄和檔案邏輯大小估算；壓縮、複製或共享檔案會使實際空間變化不同",
     "windowsAppPackageSizeHint": "此估算不包含多個應用程式共用的檔案",
     "lastUsed": "上次使用",
@@ -2560,7 +2559,20 @@
       "applicationUninstall": "解除安裝應用程式",
       "startupManagement": "啟動項目管理",
       "systemOptimization": "系統最佳化",
-      "privacyCleanup": "隱私清理"
+      "privacyCleanup": "隱私清理",
+      "homebrewUninstall": "解除安裝 Homebrew 套件",
+      "pythonEnvironmentDelete": "刪除 Python 環境"
+    },
+    "homebrewPackage": "Homebrew 套件",
+    "pythonEnvironment": "Python 環境",
+    "homebrewStatuses": {
+      "removed": "已解除安裝",
+      "stillInstalled": "Homebrew 已結束，但套件仍在",
+      "failed": "Homebrew 無法解除安裝"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "已永久刪除",
+      "failed": "刪除未完成"
     },
     "operation": "操作",
     "planned": "計畫",
@@ -4741,7 +4753,6 @@
     "publicHint": "VPN 或代理可能改變 IP 所在地",
     "publicRefresh": "重新整理",
     "publicLoading": "取得中…",
-    "publicUnavailable": "暫時無法取得",
     "publicDisabled": "未啟用",
     "publicStale": "未更新",
     "publicLastKnown": "上次查詢結果",
