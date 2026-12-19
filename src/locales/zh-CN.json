@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "无",
     "retry": "重试",
     "scrollbar": "垂直滚动条",
     "decreaseValue": "减少{label}",
@@ -2184,8 +2185,7 @@
       "administratorHint": "部分项目受系统或文件权限限制，管理员也可能无法读取",
       "standardUser": "当前权限：普通用户",
       "restart": "以管理员身份重启并重新扫描",
-      "restarting": "正在重启…",
-      "unavailable": "无法统计"
+      "restarting": "正在重启…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "应用名称",
     "status": "状态",
     "applicationSize": "估算大小",
-    "applicationSizeUnavailable": "未知",
     "applicationSizeEstimateHint": "根据系统目录和文件逻辑大小估算；压缩、克隆或共享文件会使实际空间变化不同",
     "windowsAppPackageSizeHint": "此估算不包含多个应用共用的文件",
     "lastUsed": "上次使用",
@@ -4741,7 +4740,6 @@
     "publicHint": "VPN 或代理可能改变 IP 归属地",
     "publicRefresh": "刷新",
     "publicLoading": "获取中…",
-    "publicUnavailable": "暂不可用",
     "publicDisabled": "未启用",
     "publicStale": "未更新",
     "publicLastKnown": "上次查询结果",

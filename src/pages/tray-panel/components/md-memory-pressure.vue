@@ -34,7 +34,7 @@ const pressureHint = computed(() => (pressureState.value ? t(PRESSURE_KEYS[press
       :aria-label="t(PRESSURE_KEYS[pressureState].label)"
     >
       <span class="pressure-dot" aria-hidden="true" />
-      <span>{{ t(PRESSURE_KEYS[pressureState].label) }}</span>
+      <span>{{ t(pressureState === 'unavailable' ? 'common.notAvailable' : PRESSURE_KEYS[pressureState].label) }}</span>
     </button>
   </MdTooltip>
 </template>

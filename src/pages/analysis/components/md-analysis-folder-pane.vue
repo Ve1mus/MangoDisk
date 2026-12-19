@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
                         deletingPath === entry.path
                           ? t('analysis.deleting')
                           : entry.sizeStatus === 'unavailable'
-                            ? t('analysis.coverage.unavailable')
+                            ? t('common.notAvailable')
                             : t('common.fileCount', { count: FormatService.integer(entry.fileCount) }, entry.fileCount)
                       }}
                     </small>
@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
                     <span>
                       <strong class="md-result-primary">{{
                         entry.sizeStatus === 'unavailable'
-                          ? t('analysis.coverage.unavailable')
+                          ? t('common.notAvailable')
                           : ByteSizeService.bytes(entry.bytes)
                       }}</strong>
                       <small>{{

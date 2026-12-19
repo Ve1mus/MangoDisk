@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "Н/Д",
     "retry": "Повторить попытку",
     "scrollbar": "Вертикальная полоса прокрутки",
     "decreaseValue": "Уменьшить {label}",
@@ -2184,8 +2185,7 @@
       "administratorHint": "Системные права или права на файлы могут ограничивать доступ даже для администраторов",
       "standardUser": "Права: обычный пользователь",
       "restart": "Перезапустить от имени администратора и повторить сканирование",
-      "restarting": "Перезапуск…",
-      "unavailable": "Не измерено"
+      "restarting": "Перезапуск…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "Название приложения",
     "status": "Статус",
     "applicationSize": "Предполагаемый размер",
-    "applicationSizeUnavailable": "Неизвестно",
     "applicationSizeEstimateHint": "Оценка основана на системных каталогах и логических размерах файлов; сжатие, клоны и общие файлы могут изменить фактически освобождённое место",
     "windowsAppPackageSizeHint": "Общие файлы не входят в эту оценку",
     "lastUsed": "Последнее использование",
@@ -4741,7 +4740,6 @@
     "publicHint": "VPN или прокси могут изменить местоположение IP",
     "publicRefresh": "Обновить",
     "publicLoading": "Получение…",
-    "publicUnavailable": "Временно недоступно",
     "publicDisabled": "Не включено",
     "publicStale": "Не обновлено",
     "publicLastKnown": "Последний результат",

@@ -54,8 +54,9 @@ describe('application date evidence', () => {
 
   it('distinguishes missing evidence from an incomplete read', () => {
     const complete = render(null);
-    expect(complete.text()).toBe('暂无记录');
-    expect(complete.find('[tabindex]').exists()).toBe(false);
+    expect(complete.text()).toBe('无');
+    // The compact N/A value keeps the full explanation in its tooltip.
+    expect(complete.get('[data-hint]').attributes('data-hint')).toBe('暂无记录');
     const partial = render(null, 'partial');
     expect(partial.get('[data-hint]').attributes('data-hint')).toContain('范围限制');
   });

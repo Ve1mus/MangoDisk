@@ -1745,6 +1745,7 @@
     }
   },
   "common": {
+    "notAvailable": "N/D",
     "retry": "Reintentar",
     "scrollbar": "Barra de desplazamiento vertical",
     "decreaseValue": "Reducir {label}",
@@ -2184,8 +2185,7 @@
       "administratorHint": "Los permisos del sistema o de los archivos pueden impedir el acceso incluso a los administradores",
       "standardUser": "Permisos: usuario estándar",
       "restart": "Reiniciar como administrador y volver a analizar",
-      "restarting": "Reiniciando…",
-      "unavailable": "Sin medir"
+      "restarting": "Reiniciando…"
     }
   },
   "storageScanExclusions": {
@@ -2376,7 +2376,6 @@
     "applicationName": "Nombre de la aplicación",
     "status": "Estado",
     "applicationSize": "Tamaño estimado",
-    "applicationSizeUnavailable": "Desconocido",
     "applicationSizeEstimateHint": "Estimado a partir de catálogos del sistema y tamaños de archivos lógicos; la compresión, los clones y los archivos compartidos pueden cambiar la diferencia de espacio real",
     "windowsAppPackageSizeHint": "Los archivos compartidos no se incluyen en esta estimación",
     "lastUsed": "Último usado",
@@ -4741,7 +4740,6 @@
     "publicHint": "Una VPN o un proxy puede cambiar la ubicación de la IP",
     "publicRefresh": "Actualizar",
     "publicLoading": "Obteniendo…",
-    "publicUnavailable": "No disponible temporalmente",
     "publicDisabled": "No habilitado",
     "publicStale": "Sin actualizar",
     "publicLastKnown": "Último resultado",
