@@ -9,6 +9,9 @@ use crate::{
         },
     },
     cleanup::CleanupActionResult,
+    developer_environments::{
+        HomebrewPackageKind, HomebrewUninstallOutcome, PythonEnvironmentDeleteOutcome,
+    },
     privacy::{PrivacyDataKind, PrivacyTimeRange},
     system_settings::SystemSettingChangeFailureReason,
 };
@@ -29,6 +32,8 @@ pub enum OperationCategory {
     StartupManagement,
     SystemOptimization,
     PrivacyCleanup,
+    HomebrewUninstall,
+    PythonEnvironmentDelete,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -208,6 +213,23 @@ pub struct PrivacyCleanupOperationDetails {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HomebrewUninstallOperationDetails {
+    pub name: String,
+    pub kind: HomebrewPackageKind,
+    pub outcome: HomebrewUninstallOutcome,
+    pub exit_code: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PythonEnvironmentDeleteOperationDetails {
+    pub path: String,
+    pub outcome: PythonEnvironmentDeleteOutcome,
+    pub removed_file_count: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", content = "payload", rename_all = "camelCase")]
 pub enum OperationDetails {
     DeepCleanup(DeepCleanupOperationDetails),
@@ -217,6 +239,8 @@ pub enum OperationDetails {
     StartupManagement(StartupManagementOperationDetails),
     SystemOptimization(SystemOptimizationOperationDetails),
     PrivacyCleanup(PrivacyCleanupOperationDetails),
+    HomebrewUninstall(HomebrewUninstallOperationDetails),
+    PythonEnvironmentDelete(PythonEnvironmentDeleteOperationDetails),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

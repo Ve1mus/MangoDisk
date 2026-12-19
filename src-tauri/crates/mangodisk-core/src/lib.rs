@@ -76,9 +76,10 @@ pub use filesystem::{
 pub use history::{
     ApplicationLeftoverOperationDetails, ApplicationUninstallOperationDetails,
     CleanupOperationDetails, DeepCleanupOperationDetails, FileCleanupHistoryItem,
-    FileCleanupHistoryItemStatus, FileCleanupOperationDetails, HistoryService, OperationCategory,
-    OperationDetails, OperationOutcome, OperationRecord, PrivacyCleanupHistoryItem,
-    PrivacyCleanupHistoryItemStatus, PrivacyCleanupOperationDetails, StartupHistoryItem,
+    FileCleanupHistoryItemStatus, FileCleanupOperationDetails, HistoryService,
+    HomebrewUninstallOperationDetails, OperationCategory, OperationDetails, OperationOutcome,
+    OperationRecord, PrivacyCleanupHistoryItem, PrivacyCleanupHistoryItemStatus,
+    PrivacyCleanupOperationDetails, PythonEnvironmentDeleteOperationDetails, StartupHistoryItem,
     StartupHistoryItemStatus, StartupHistoryState, StartupManagementOperationDetails,
     SystemOptimizationHistoryItem, SystemOptimizationHistoryItemStatus,
     SystemOptimizationOperationDetails, OPERATION_RECORD_SCHEMA_VERSION,

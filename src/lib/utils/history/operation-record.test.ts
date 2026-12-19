@@ -21,6 +21,32 @@ function fileRecord(): Extract<PresentedOperationRecord, { category: 'largeFileC
   };
 }
 
+describe('developer environment history', () => {
+  it('reports freed bytes and not item counts for Homebrew and Python records', () => {
+    const base = fileRecord();
+    const homebrew: PresentedOperationRecord = {
+      ...base,
+      category: 'homebrewUninstall',
+      details: {
+        type: 'homebrewUninstall',
+        payload: { name: 'wget', kind: 'formula', outcome: 'removed', exitCode: null },
+      },
+    };
+    const python: PresentedOperationRecord = {
+      ...base,
+      category: 'pythonEnvironmentDelete',
+      details: {
+        type: 'pythonEnvironmentDelete',
+        payload: { path: '/Users/test/.venv', outcome: 'failed', removedFileCount: 3 },
+      },
+    };
+    for (const record of [homebrew, python]) {
+      expect(usesItemCounts(record)).toBe(false);
+      expect(displayedReleasedBytes(record)).toBe(512);
+    }
+  });
+});
+
 describe('history byte accounting', () => {
   it('preserves measured, estimated, and unavailable file-cleanup totals', () => {
     const record = fileRecord();

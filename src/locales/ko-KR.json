@@ -2559,7 +2559,20 @@
       "applicationUninstall": "앱 제거",
       "startupManagement": "시작 항목 관리",
       "systemOptimization": "시스템 최적화",
-      "privacyCleanup": "개인정보 정리"
+      "privacyCleanup": "개인정보 정리",
+      "homebrewUninstall": "Homebrew 제거",
+      "pythonEnvironmentDelete": "Python 환경 삭제"
+    },
+    "homebrewPackage": "Homebrew 패키지",
+    "pythonEnvironment": "Python 환경",
+    "homebrewStatuses": {
+      "removed": "제거됨",
+      "stillInstalled": "Homebrew 작업 후에도 설치되어 있음",
+      "failed": "Homebrew가 제거하지 못함"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "영구 삭제됨",
+      "failed": "삭제를 완료하지 못함"
     },
     "operation": "작업",
     "planned": "예정",

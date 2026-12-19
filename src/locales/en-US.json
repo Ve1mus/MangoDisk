@@ -2559,7 +2559,20 @@
       "applicationUninstall": "App Uninstaller",
       "startupManagement": "Startup Management",
       "systemOptimization": "System Optimization",
-      "privacyCleanup": "Privacy Cleanup"
+      "privacyCleanup": "Privacy Cleanup",
+      "homebrewUninstall": "Homebrew Uninstall",
+      "pythonEnvironmentDelete": "Python Environment Removal"
+    },
+    "homebrewPackage": "Homebrew package",
+    "pythonEnvironment": "Python environment",
+    "homebrewStatuses": {
+      "removed": "Uninstalled",
+      "stillInstalled": "Still installed after Homebrew finished",
+      "failed": "Homebrew could not uninstall it"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "Deleted permanently",
+      "failed": "Deletion did not finish"
     },
     "operation": "Operation",
     "planned": "Planned",

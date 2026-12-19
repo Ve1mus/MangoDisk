@@ -233,7 +233,7 @@ fn installed_versions(package: &Path) -> Vec<String> {
     versions
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum HomebrewUninstallOutcome {
     Removed,

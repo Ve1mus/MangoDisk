@@ -10,7 +10,7 @@ use std::{
 };
 
 use mangodisk_platform::{current_platform, Platform};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::tree_size;
 use crate::{
@@ -121,7 +121,7 @@ pub(super) fn scan() -> CoreResult<PythonEnvironmentScan> {
 }
 
 /// Why an environment was or was not removed, for the UI to explain without parsing text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PythonEnvironmentDeleteOutcome {
     Removed,

@@ -2559,7 +2559,20 @@
       "applicationUninstall": "解除安裝應用程式",
       "startupManagement": "啟動項目管理",
       "systemOptimization": "系統最佳化",
-      "privacyCleanup": "隱私清理"
+      "privacyCleanup": "隱私清理",
+      "homebrewUninstall": "解除安裝 Homebrew 套件",
+      "pythonEnvironmentDelete": "刪除 Python 環境"
+    },
+    "homebrewPackage": "Homebrew 套件",
+    "pythonEnvironment": "Python 環境",
+    "homebrewStatuses": {
+      "removed": "已解除安裝",
+      "stillInstalled": "Homebrew 已結束，但套件仍在",
+      "failed": "Homebrew 無法解除安裝"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "已永久刪除",
+      "failed": "刪除未完成"
     },
     "operation": "操作",
     "planned": "計畫",
