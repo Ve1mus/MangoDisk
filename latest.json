@@ -1,11 +1,11 @@
 {
-  "version": "3.2.0",
-  "notes": "Overview home page.",
-  "pub_date": "2026-12-18T15:34:47Z",
+  "version": "3.3.0",
+  "notes": "History records for Homebrew and Python environment removal; N/A placeholders in compact cells.",
+  "pub_date": "2026-12-19T20:45:08Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVHpUVzRIUEF1bUxkeFZMNVJEMC95MlBuOUNLc2JFUi9kWW11ZUgzbXNLckNlL0NSdzZ0YzgzRktaQVV4NVB1SEg1dG1JNlZjMyt0SGxWUmlPZGtaRlBEcjU4cU1nbWdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NjA4MDI4CWZpbGU6TWFuZ29EaXNrLmFwcC50YXIuZ3oJdmVyc2lvbjozLjIuMApmSFpJWFNpcTNBNnY2R0ZqU1Bmc0I0akpXbXdKaURLdnpiYU95OWNWVXRwc0srK3pKQnQvL3d1Z2FqQ0pvc3hYWnY4ZFV2Wk5Zalp0b1lTQlYxQ3JEQT09Cg==",
-      "url": "https://github.com/Ve1mus/MangoDisk/releases/download/v3.2.0/MangoDisk_3.2.0_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVHpUVzRIUEF1bU5lc0NnVFpFR3N1cFpZc3RER0N1TElBWjdsRFZYWFdFZzJoV3QxZElDeWdOZ1lUQ1QrWitOSVFXbk1kRk16alJmSnhROVZDMnIyWUZzVHdQZ2JHaEFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzEzMDk3CWZpbGU6TWFuZ29EaXNrLmFwcC50YXIuZ3oJdmVyc2lvbjozLjMuMApYYUt0QnhjYVR4eXJaYjVEOHI0OW84MGlxVEcwOUtHNy81WHo2UGV5ZVFQa3Y0TGZCRzZFanU5QW1HR1dmQzJPQkpscEhLNTZMOHAySExibWRmZjJEZz09Cg==",
+      "url": "https://github.com/Ve1mus/MangoDisk/releases/download/v3.3.0/MangoDisk_3.3.0_aarch64.app.tar.gz"
     }
   }
 }
