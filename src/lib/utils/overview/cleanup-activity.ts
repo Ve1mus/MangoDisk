@@ -8,6 +8,8 @@ const CLEANUP_CATEGORIES: ReadonlySet<OperationCategory> = new Set([
   'duplicateFileCleanup',
   'applicationUninstall',
   'privacyCleanup',
+  'homebrewUninstall',
+  'pythonEnvironmentDelete',
 ]);
 
 export interface CleanupDayBucket {

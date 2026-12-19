@@ -335,7 +335,11 @@ const dynamicKeyGroups = {
     'startupManagement',
     'systemOptimization',
     'privacyCleanup',
+    'homebrewUninstall',
+    'pythonEnvironmentDelete',
   ],
+  'history.homebrewStatuses': ['removed', 'stillInstalled', 'failed'],
+  'history.pythonEnvironmentStatuses': ['removed', 'failed'],
   'history.privacyStatuses': ['cleared', 'unchanged', 'failed', 'cancelled'],
   'history.startupStatuses': ['changed', 'unchanged', 'failed'],
   'history.startupFailureReasons': [

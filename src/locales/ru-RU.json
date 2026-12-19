@@ -2560,7 +2560,20 @@
       "applicationUninstall": "Удаление приложений",
       "startupManagement": "Управление автозагрузкой",
       "systemOptimization": "Оптимизация системы",
-      "privacyCleanup": "Очистка конфиденциальных данных"
+      "privacyCleanup": "Очистка конфиденциальных данных",
+      "homebrewUninstall": "Удаление пакета Homebrew",
+      "pythonEnvironmentDelete": "Удаление окружения Python"
+    },
+    "homebrewPackage": "Пакет Homebrew",
+    "pythonEnvironment": "Окружение Python",
+    "homebrewStatuses": {
+      "removed": "Удалён",
+      "stillInstalled": "Homebrew завершил работу, но пакет остался",
+      "failed": "Homebrew не смог удалить пакет"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "Удалено безвозвратно",
+      "failed": "Удаление не завершено"
     },
     "operation": "Операция",
     "planned": "Запланировано",

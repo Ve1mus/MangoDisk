@@ -2560,7 +2560,20 @@
       "applicationUninstall": "Desinstalação de aplicativos",
       "startupManagement": "Gerenciamento de inicialização",
       "systemOptimization": "Otimização do sistema",
-      "privacyCleanup": "Limpeza de privacidade"
+      "privacyCleanup": "Limpeza de privacidade",
+      "homebrewUninstall": "Desinstalação do Homebrew",
+      "pythonEnvironmentDelete": "Remoção de ambiente Python"
+    },
+    "homebrewPackage": "Pacote do Homebrew",
+    "pythonEnvironment": "Ambiente Python",
+    "homebrewStatuses": {
+      "removed": "Desinstalado",
+      "stillInstalled": "Ainda instalado após o Homebrew terminar",
+      "failed": "O Homebrew não conseguiu desinstalar"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "Excluído permanentemente",
+      "failed": "A exclusão não foi concluída"
     },
     "operation": "Operação",
     "planned": "Planejado",

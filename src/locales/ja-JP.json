@@ -2560,7 +2560,20 @@
       "applicationUninstall": "アプリアンインストーラー",
       "startupManagement": "スタートアップ管理",
       "systemOptimization": "システム最適化",
-      "privacyCleanup": "プライバシークリーンアップ"
+      "privacyCleanup": "プライバシークリーンアップ",
+      "homebrewUninstall": "Homebrew のアンインストール",
+      "pythonEnvironmentDelete": "Python 環境の削除"
+    },
+    "homebrewPackage": "Homebrew パッケージ",
+    "pythonEnvironment": "Python 環境",
+    "homebrewStatuses": {
+      "removed": "アンインストールしました",
+      "stillInstalled": "Homebrew の完了後も残っています",
+      "failed": "Homebrew でアンインストールできませんでした"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "完全に削除しました",
+      "failed": "削除を完了できませんでした"
     },
     "operation": "操作",
     "planned": "予定",

@@ -2560,7 +2560,20 @@
       "applicationUninstall": "应用卸载",
       "startupManagement": "启动项管理",
       "systemOptimization": "系统优化",
-      "privacyCleanup": "隐私清理"
+      "privacyCleanup": "隐私清理",
+      "homebrewUninstall": "卸载 Homebrew 软件包",
+      "pythonEnvironmentDelete": "删除 Python 环境"
+    },
+    "homebrewPackage": "Homebrew 软件包",
+    "pythonEnvironment": "Python 环境",
+    "homebrewStatuses": {
+      "removed": "已卸载",
+      "stillInstalled": "Homebrew 已结束，但软件包仍在",
+      "failed": "Homebrew 无法卸载"
+    },
+    "pythonEnvironmentStatuses": {
+      "removed": "已永久删除",
+      "failed": "删除未完成"
     },
     "operation": "操作",
     "planned": "计划",
